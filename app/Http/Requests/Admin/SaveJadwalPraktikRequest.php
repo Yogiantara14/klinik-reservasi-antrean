@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Models\JadwalPraktik;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
+class SaveJadwalPraktikRequest extends FormRequest
+{
+    private const HARI = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'id_dokter' => ['required', 'integer', 'exists:dokter,id_dokter'],
+            'id_layanan' => ['required', 'integer', 'exists:layanan,id_layanan'],
+            'hari_praktik' => ['required', 'in:'.implode(',', self::HARI)],
+            'jam_mulai' => ['required', 'date_format:H:i'],
+            'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
+            'kuota_harian' => ['required', 'integer', 'min:0'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $jadwal = $this->route('jadwal');
+                $bentrok = JadwalPraktik::query()
+                    ->where('id_dokter', $this->input('id_dokter'))
+                    ->where('hari_praktik', $this->input('hari_praktik'))
+                    ->where('jam_mulai', '<', $this->input('jam_selesai'))
+                    ->where('jam_selesai', '>', $this->input('jam_mulai'))
+                    ->when($jadwal instanceof JadwalPraktik, fn ($query) => $query->where('id_jadwal', '!=', $jadwal->id_jadwal))
+                    ->exists();
+
+                if ($bentrok) {
+                    $validator->errors()->add('jam_mulai', 'Jadwal dokter pada hari tersebut bertumpang tindih dengan jadwal lain.');
+                }
+            },
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'id_dokter.required' => 'Dokter wajib dipilih.',
+            'id_dokter.integer' => 'Pilihan dokter tidak valid.',
+            'id_dokter.exists' => 'Dokter yang dipilih tidak ditemukan.',
+            'id_layanan.required' => 'Layanan wajib dipilih.',
+            'id_layanan.integer' => 'Pilihan layanan tidak valid.',
+            'id_layanan.exists' => 'Layanan yang dipilih tidak ditemukan.',
+            'hari_praktik.required' => 'Hari praktik wajib dipilih.',
+            'hari_praktik.in' => 'Hari praktik harus dipilih antara Senin dan Minggu.',
+            'jam_mulai.required' => 'Jam mulai wajib diisi.',
+            'jam_mulai.date_format' => 'Format jam mulai tidak valid.',
+            'jam_selesai.required' => 'Jam selesai wajib diisi.',
+            'jam_selesai.date_format' => 'Format jam selesai tidak valid.',
+            'jam_selesai.after' => 'Jam selesai harus setelah jam mulai.',
+            'kuota_harian.required' => 'Kuota harian wajib diisi.',
+            'kuota_harian.integer' => 'Kuota harian harus berupa bilangan bulat.',
+            'kuota_harian.min' => 'Kuota harian tidak boleh kurang dari 0.',
+        ];
+    }
+}

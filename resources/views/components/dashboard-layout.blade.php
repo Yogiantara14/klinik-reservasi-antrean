@@ -4,18 +4,18 @@
     $roleName = ['admin' => 'Admin', 'pasien' => 'Pasien', 'dokter' => 'Dokter'][$role];
     $menus = match ($role) {
         'admin' => [
-            ['label' => 'Dashboard', 'route' => 'admin.dashboard'],
+            ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
             ['label' => 'Kelola Antrean'],
             ['label' => 'Pendaftaran Walk-in'],
             ['label' => 'Informasi Reservasi'],
             ['label' => 'Data Pasien'],
             ['label' => 'Data Dokter'],
-            ['label' => 'Data Layanan'],
-            ['label' => 'Jadwal & Kuota'],
+            ['label' => 'Data Layanan', 'route' => 'admin.layanan.index', 'active' => 'admin.layanan.*'],
+            ['label' => 'Jadwal & Kuota', 'route' => 'admin.jadwal-praktik.index', 'active' => 'admin.jadwal-praktik.*'],
             ['label' => 'Akun Admin'],
         ],
         'dokter' => [
-            ['label' => 'Jadwal Saya', 'route' => 'dokter.jadwal-saya'],
+            ['label' => 'Jadwal Saya', 'route' => 'dokter.jadwal-saya', 'active' => 'dokter.jadwal-saya'],
             ['label' => 'Daftar Pasien'],
         ],
     };
@@ -38,7 +38,7 @@
                 <x-sidebar-item
                     :label="$item['label']"
                     :href="isset($item['route']) ? route($item['route']) : null"
-                    :active="isset($item['route']) && request()->routeIs($item['route'])"
+                    :active="isset($item['active']) && request()->routeIs($item['active'])"
                     :disabled="! isset($item['route'])"
                 />
             @endforeach
