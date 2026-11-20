@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DokterController;
 use App\Http\Controllers\Admin\JadwalPraktikController;
 use App\Http\Controllers\Admin\LayananController;
 use App\Http\Controllers\Admin\PasienController;
+use App\Http\Controllers\Admin\WalkInController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
@@ -36,6 +37,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('jadwal-praktik', JadwalPraktikController::class)
             ->except('show')
             ->parameters(['jadwal-praktik' => 'jadwal']);
+        Route::get('/walk-in', [WalkInController::class, 'index'])->name('walk-in.index');
+        Route::post('/walk-in', [WalkInController::class, 'store'])->name('walk-in.store');
     });
 
     Route::middleware('role:pasien')->group(function () {

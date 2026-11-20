@@ -3,9 +3,9 @@
 namespace App\Actions;
 
 use App\Models\JadwalPraktik;
-use App\Models\Layanan;
 use App\Models\Pasien;
 use App\Models\Reservasi;
+use App\Support\NomorAntrean;
 use App\Support\SlotJadwal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -16,7 +16,10 @@ use LogicException;
 
 class CreateReservasi
 {
-    public function __construct(private SlotJadwal $slotJadwal) {}
+    public function __construct(
+        private SlotJadwal $slotJadwal,
+        private NomorAntrean $nomorAntrean,
+    ) {}
 
     public function handle(Pasien $pasien, int $idJadwal, string $tanggal, string $jamKunjungan): Reservasi
     {
@@ -70,11 +73,6 @@ class CreateReservasi
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
                 return DB::transaction(function () use ($pasien, $jadwal, $tanggal, $jamKunjungan): Reservasi {
-                    Layanan::query()
-                        ->whereKey($jadwal->id_layanan)
-                        ->lockForUpdate()
-                        ->firstOrFail();
-
                     $jamNormal = $this->slotJadwal->normalisasiJam($jamKunjungan);
 
                     if ($jamNormal === null || ! $this->slotJadwal->jamValid($jadwal, $jamNormal)) {
@@ -108,10 +106,7 @@ class CreateReservasi
                         ]);
                     }
 
-                    $nomorAntrean = (int) (Reservasi::query()
-                        ->where('id_layanan', $jadwal->id_layanan)
-                        ->whereDate('tanggal_kunjungan', $tanggal)
-                        ->max('nomor_antrean') ?? 0) + 1;
+                    $nomorAntrean = $this->nomorAntrean->buat($jadwal, $tanggal);
 
                     return Reservasi::query()->create([
                         'id_pasien' => $pasien->id_pasien,
@@ -126,7 +121,7 @@ class CreateReservasi
                     ]);
                 });
             } catch (QueryException $exception) {
-                if ($attempt === 0 && $this->isQueueNumberConflict($exception)) {
+                if ($attempt === 0 && $this->nomorAntrean->isKonflikNomor($exception)) {
                     continue;
                 }
 
@@ -135,17 +130,5 @@ class CreateReservasi
         }
 
         throw new LogicException('Reservasi tidak dapat dibuat setelah percobaan ulang.');
-    }
-
-    private function isQueueNumberConflict(QueryException $exception): bool
-    {
-        $sqlState = $exception->errorInfo[0] ?? (string) $exception->getCode();
-        $message = strtolower($exception->getMessage());
-
-        return in_array($sqlState, ['23000', '23505'], true)
-            && (
-                str_contains($message, 'reservasi_layanan_tanggal_nomor_unique')
-                || str_contains($message, 'reservasi.id_layanan, reservasi.tanggal_kunjungan, reservasi.nomor_antrean')
-            );
     }
 }

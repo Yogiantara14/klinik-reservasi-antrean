@@ -73,6 +73,36 @@ class SlotJadwal
         return $jam !== null && in_array($jam, $this->daftar($jadwal), true);
     }
 
+    public function jamWalkIn(JadwalPraktik $jadwal): ?string
+    {
+        $timezone = 'Asia/Makassar';
+        $sekarang = now()->setTimezone($timezone);
+        $mulaiMenit = $this->menitDalamHari($jadwal->jam_mulai);
+        $selesaiMenit = $this->menitDalamHari($jadwal->jam_selesai);
+        $sekarangMenit = ($sekarang->hour * 60) + $sekarang->minute;
+
+        if ($sekarangMenit >= $selesaiMenit) {
+            return null;
+        }
+
+        if ($sekarangMenit < $mulaiMenit) {
+            return $this->daftar($jadwal)[0] ?? null;
+        }
+
+        $durasiSlot = config('antrean.durasi_slot_menit');
+        $slotMemuatWaktu = null;
+
+        foreach ($this->daftar($jadwal) as $slot) {
+            $slotMenit = $this->menitDalamHari($slot);
+            if ($slotMenit <= $sekarangMenit && $sekarangMenit < $slotMenit + $durasiSlot) {
+                $slotMemuatWaktu = $slot;
+                break;
+            }
+        }
+
+        return $slotMemuatWaktu;
+    }
+
     public function sudahLewat(string $tanggal, string $jam): bool
     {
         $jam = $this->normalisasiJam($jam);

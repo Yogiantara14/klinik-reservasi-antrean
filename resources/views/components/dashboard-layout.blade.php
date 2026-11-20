@@ -6,7 +6,7 @@
         'admin' => [
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
             ['label' => 'Kelola Antrean'],
-            ['label' => 'Pendaftaran Walk-in'],
+            ['label' => 'Pendaftaran Walk-in', 'route' => 'admin.walk-in.index', 'active' => 'admin.walk-in.*'],
             ['label' => 'Informasi Reservasi'],
             ['label' => 'Data Pasien', 'route' => 'admin.pasien.index', 'active' => 'admin.pasien.*'],
             ['label' => 'Data Dokter', 'route' => 'admin.dokter.index', 'active' => 'admin.dokter.*'],

@@ -84,6 +84,8 @@ class RegisteredUserController extends Controller
                 ]);
             } else {
                 $pasien->id_user = $user->id_user;
+                $pasien->nama_lengkap = $validated['nama_lengkap'];
+                $pasien->no_whatsapp = $validated['no_whatsapp'];
                 $pasien->save();
             }
 

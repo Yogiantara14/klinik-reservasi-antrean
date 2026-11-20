@@ -127,7 +127,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_registration_links_an_existing_walk_in_patient_without_overwriting_identity(): void
+    public function test_registration_links_an_existing_walk_in_patient_and_updates_identity(): void
     {
         $walkIn = Pasien::create([
             'nama_lengkap' => 'Nama Lama',
@@ -141,9 +141,9 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseCount('pasien', 1);
         $this->assertDatabaseHas('pasien', [
             'id_pasien' => $walkIn->id_pasien,
-            'nama_lengkap' => 'Nama Lama',
+            'nama_lengkap' => 'Pasien Baru',
             'nik' => '1234567890123456',
-            'no_whatsapp' => '0811111111',
+            'no_whatsapp' => '+628123456789',
         ]);
         $this->assertNotNull($walkIn->fresh()->id_user);
     }

@@ -1,0 +1,304 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Dokter;
+use App\Models\JadwalPraktik;
+use App\Models\Layanan;
+use App\Models\Pasien;
+use App\Models\Reservasi;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class WalkInTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00', 'Asia/Makassar'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_only_admin_can_access_walk_in_page(): void
+    {
+        $this->get(route('admin.walk-in.index'))->assertRedirect(route('login'));
+
+        foreach (['pasien', 'dokter'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->get(route('admin.walk-in.index'))
+                ->assertForbidden();
+        }
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.walk-in.index'))
+            ->assertOk()
+            ->assertSee('Pendaftaran Walk-in');
+    }
+
+    public function test_nik_search_finds_or_does_not_find_a_patient_and_requires_16_digits(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien Walk-in',
+            'nik' => '1234567890123456',
+            'no_whatsapp' => '081234567890',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.walk-in.index'))
+            ->assertOk()
+            ->assertSee('method="GET"', false);
+
+        $this->get(route('admin.walk-in.index', ['nik' => $pasien->nik]))
+            ->assertOk()
+            ->assertSee('Pasien ditemukan')
+            ->assertSee('Pasien Walk-in')
+            ->assertSee('Pilih layanan dan jadwal');
+
+        $this->actingAs($admin)
+            ->get(route('admin.walk-in.index', ['nik' => '123456789012345']))
+            ->assertSessionHasErrors('nik');
+
+        $this->actingAs($admin)
+            ->get(route('admin.walk-in.index', ['nik' => '9999999999999999']))
+            ->assertOk()
+            ->assertSee('Pasien tidak ditemukan')
+            ->assertSee('Nama lengkap')
+            ->assertSee('name="nik" value="9999999999999999"', false);
+
+        $this->get('/admin/walk-in/cari-nik')->assertNotFound();
+    }
+
+    public function test_new_walk_in_patient_is_created_without_account_and_reservation_is_today(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule('umum');
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.walk-in.index'))
+            ->assertOk();
+
+        $this->get(route('admin.walk-in.index', ['nik' => '1234567890123456']))
+            ->assertOk()
+            ->assertSee('Pasien tidak ditemukan');
+
+        $response = $this->post(route('admin.walk-in.store'), [
+            'nik' => '1234567890123456',
+            'nama_lengkap' => 'Pasien Baru',
+            'no_whatsapp' => '081234567890',
+            'id_jadwal' => $jadwal->id_jadwal,
+        ]);
+
+        $pasien = Pasien::query()->where('nik', '1234567890123456')->firstOrFail();
+        $reservasi = Reservasi::query()->where('id_pasien', $pasien->id_pasien)->firstOrFail();
+        $urlHasil = route('admin.walk-in.index', [
+            'nik' => $pasien->nik,
+            'reservasi' => $reservasi->id_reservasi,
+        ]);
+        $response->assertRedirect($urlHasil);
+        $this->get($urlHasil)
+            ->assertOk()
+            ->assertSee('Pendaftaran berhasil')
+            ->assertSee('Datang pukul');
+        $this->get($urlHasil)
+            ->assertOk()
+            ->assertSee('Pendaftaran berhasil')
+            ->assertSee((string) $reservasi->nomor_antrean);
+
+        /*
+         * Data walk-in dibuat melalui POST dan hasil selalu ditampilkan lewat GET
+         * supaya muat ulang browser tidak mengirim ulang formulir.
+         */
+        $this->assertDatabaseHas('pasien', [
+            'id_pasien' => $pasien->id_pasien,
+            'nik' => '1234567890123456',
+            'nama_lengkap' => 'Pasien Baru',
+        ]);
+        $this->assertNull($pasien->id_user);
+
+        $this->assertDatabaseHas('reservasi', [
+            'id_pasien' => $pasien->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $layanan->id_layanan,
+            'tanggal_kunjungan' => '2026-11-20',
+            'sumber_pendaftaran' => 'walk_in',
+            'status' => 'menunggu',
+            'jumlah_dilewati' => 0,
+        ]);
+    }
+
+    public function test_walk_in_does_not_use_quota_and_continues_online_queue_number(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule('umum', '07:00:00', '10:00:00', 1);
+        $pasienWalkIn = Pasien::create([
+            'nama_lengkap' => 'Pasien Walk-in',
+            'nik' => '1111111111111111',
+            'no_whatsapp' => '0811111111',
+        ]);
+        $pasienOnline = Pasien::create([
+            'nama_lengkap' => 'Pasien Online',
+            'nik' => '2222222222222222',
+            'no_whatsapp' => '0822222222',
+        ]);
+
+        Reservasi::create([
+            'id_pasien' => $pasienOnline->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $layanan->id_layanan,
+            'tanggal_kunjungan' => '2026-11-20',
+            'jam_kunjungan' => '07:00:00',
+            'nomor_antrean' => 1,
+            'sumber_pendaftaran' => 'online',
+            'status' => 'menunggu',
+            'jumlah_dilewati' => 0,
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasienWalkIn->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('reservasi', [
+            'id_pasien' => $pasienWalkIn->id_pasien,
+            'nomor_antrean' => 2,
+            'sumber_pendaftaran' => 'walk_in',
+        ]);
+    }
+
+    public function test_wrong_day_and_finished_schedule_are_rejected(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule('umum', '07:00:00', '10:00:00');
+        $jadwal->update(['hari_praktik' => 'sabtu']);
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien',
+            'nik' => '3333333333333333',
+            'no_whatsapp' => '0833333333',
+        ]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.walk-in.index'))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasien->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ])
+            ->assertSessionHasErrors('id_jadwal');
+
+        $jadwal->update(['hari_praktik' => 'jumat']);
+        Carbon::setTestNow(Carbon::parse('2026-11-20 10:00:00', 'Asia/Makassar'));
+
+        $this->actingAs($admin)
+            ->from(route('admin.walk-in.index'))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasien->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ])
+            ->assertSessionHasErrors('id_jadwal');
+    }
+
+    public function test_duplicate_walk_in_reservation_is_rejected(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule();
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien',
+            'nik' => '4444444444444444',
+            'no_whatsapp' => '0844444444',
+        ]);
+        Reservasi::create([
+            'id_pasien' => $pasien->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $layanan->id_layanan,
+            'tanggal_kunjungan' => '2026-11-20',
+            'jam_kunjungan' => '18:00:00',
+            'nomor_antrean' => 1,
+            'sumber_pendaftaran' => 'walk_in',
+            'status' => 'menunggu',
+            'jumlah_dilewati' => 0,
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->from(route('admin.walk-in.index'))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasien->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ])
+            ->assertSessionHasErrors('id_jadwal');
+    }
+
+    public function test_walk_in_uses_first_slot_before_start_and_containing_slot_during_schedule(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule();
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 17:30:00', 'Asia/Makassar'));
+        $pasienPertama = Pasien::create([
+            'nama_lengkap' => 'Pasien Pertama',
+            'nik' => '5555555555555555',
+            'no_whatsapp' => '0855555555',
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasienPertama->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ]);
+        $this->assertDatabaseHas('reservasi', [
+            'id_pasien' => $pasienPertama->id_pasien,
+            'jam_kunjungan' => '18:00:00',
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 18:45:00', 'Asia/Makassar'));
+        $pasienKedua = Pasien::create([
+            'nama_lengkap' => 'Pasien Kedua',
+            'nik' => '6666666666666666',
+            'no_whatsapp' => '0866666666',
+        ]);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasienKedua->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ]);
+        $this->assertDatabaseHas('reservasi', [
+            'id_pasien' => $pasienKedua->id_pasien,
+            'jam_kunjungan' => '18:30:00',
+        ]);
+    }
+
+    private function createSchedule(
+        string $namaLayanan = 'Umum',
+        string $jamMulai = '18:00:00',
+        string $jamSelesai = '20:00:00',
+        int $quota = 5,
+    ): array {
+        $layanan = Layanan::create(['nama_layanan' => $namaLayanan.' '.fake()->unique()->numerify('####')]);
+        $userDokter = User::factory()->create(['role' => 'dokter']);
+        $dokter = Dokter::create([
+            'id_user' => $userDokter->id_user,
+            'nama_dokter' => 'Dokter Uji',
+            'spesialisasi' => 'Umum',
+        ]);
+
+        $jadwal = JadwalPraktik::create([
+            'id_dokter' => $dokter->id_dokter,
+            'id_layanan' => $layanan->id_layanan,
+            'hari_praktik' => 'jumat',
+            'jam_mulai' => $jamMulai,
+            'jam_selesai' => $jamSelesai,
+            'kuota_per_slot' => $quota,
+        ]);
+
+        return [$layanan, $jadwal];
+    }
+}
