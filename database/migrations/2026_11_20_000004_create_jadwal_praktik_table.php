@@ -23,7 +23,7 @@ return new class extends Migration
             ]);
             $table->time('jam_mulai');
             $table->time('jam_selesai');
-            $table->integer('kuota_harian');
+            $table->integer('kuota_per_slot');
 
             $table->foreign('id_dokter')
                 ->references('id_dokter')

@@ -188,7 +188,7 @@ class AdminPeopleAndAccountsTest extends TestCase
             'hari_praktik' => 'senin',
             'jam_mulai' => '18:00',
             'jam_selesai' => '20:00',
-            'kuota_harian' => 10,
+            'kuota_per_slot' => 10,
         ]);
 
         $this->actingAs($admin)
@@ -368,7 +368,7 @@ class AdminPeopleAndAccountsTest extends TestCase
             'hari_praktik' => $hari,
             'jam_mulai' => $mulai,
             'jam_selesai' => $selesai,
-            'kuota_harian' => 10,
+            'kuota_per_slot' => 10,
         ]);
     }
 }

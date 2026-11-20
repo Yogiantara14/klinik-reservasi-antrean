@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\SaveJadwalPraktikRequest;
 use App\Models\Dokter;
 use App\Models\JadwalPraktik;
 use App\Models\Layanan;
+use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,7 +16,7 @@ class JadwalPraktikController extends Controller
 {
     private const HARI = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
 
-    public function index(Request $request): View
+    public function index(Request $request, SlotJadwal $slotJadwal): View
     {
         $filters = $request->validate([
             'id_layanan' => ['nullable', 'integer', 'exists:layanan,id_layanan'],
@@ -38,6 +39,10 @@ class JadwalPraktikController extends Controller
             ->orderBy('jam_mulai')
             ->paginate(10)
             ->withQueryString();
+        $jadwal->getCollection()->each(fn (JadwalPraktik $item) => $item->setAttribute(
+            'jumlah_slot',
+            count($slotJadwal->daftar($item)),
+        ));
 
         $layananList = Layanan::query()->orderBy('nama_layanan')->get();
         $dokterList = Dokter::query()->orderBy('nama_dokter')->get();
@@ -47,7 +52,12 @@ class JadwalPraktikController extends Controller
 
     public function create(): View
     {
-        return view('admin.jadwal.create', $this->formOptions());
+        return view('admin.jadwal.create', [
+            ...$this->formOptions(),
+            'jadwal' => null,
+            'jumlahSlot' => null,
+            'durasiSlotMenit' => config('antrean.durasi_slot_menit'),
+        ]);
     }
 
     public function store(SaveJadwalPraktikRequest $request): RedirectResponse
@@ -57,11 +67,13 @@ class JadwalPraktikController extends Controller
         return redirect()->route('admin.jadwal-praktik.index')->with('success', 'Jadwal praktik berhasil ditambahkan.');
     }
 
-    public function edit(JadwalPraktik $jadwal): View
+    public function edit(JadwalPraktik $jadwal, SlotJadwal $slotJadwal): View
     {
         return view('admin.jadwal.edit', [
             ...$this->formOptions(),
             'jadwal' => $jadwal,
+            'jumlahSlot' => count($slotJadwal->daftar($jadwal)),
+            'durasiSlotMenit' => config('antrean.durasi_slot_menit'),
         ]);
     }
 

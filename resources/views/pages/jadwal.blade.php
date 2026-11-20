@@ -35,13 +35,6 @@
                 <h2 id="layanan-{{ $loop->index }}" class="mb-3 text-xl font-semibold text-navy-900">{{ $namaLayanan }}</h2>
                 <div class="grid gap-4 lg:grid-cols-2">
                     @foreach ($jadwalLayanan as $jadwal)
-                        @php
-                            $kuotaTerpakai = (int) $jadwal->kuota_terpakai;
-                            $kuotaTersedia = max(0, $jadwal->kuota_harian - $kuotaTerpakai);
-                            $persentaseTerpakai = $jadwal->kuota_harian > 0
-                                ? min(100, (int) round($kuotaTerpakai / $jadwal->kuota_harian * 100))
-                                : 100;
-                        @endphp
                         <x-card>
                             <div class="flex flex-wrap items-start justify-between gap-3">
                                 <div>
@@ -50,25 +43,10 @@
                                         {{ \Illuminate\Support\Carbon::parse($jadwal->jam_mulai)->format('H.i') }}–{{ \Illuminate\Support\Carbon::parse($jadwal->jam_selesai)->format('H.i') }} WITA
                                     </p>
                                 </div>
-                                <span class="rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-600">{{ $kuotaTersedia }} tersedia</span>
                             </div>
-                            <div class="mt-5">
-                                <div class="mb-2 flex items-center justify-between gap-2 text-xs font-semibold">
-                                    <span class="{{ $kuotaTersedia === 0 ? 'text-danger-text' : 'text-slate-600' }}">
-                                        {{ $kuotaTersedia === 0 ? 'Penuh' : $kuotaTersedia.' dari '.$jadwal->kuota_harian.' kuota tersedia' }}
-                                    </span>
-                                    <span class="text-slate-600">{{ $kuotaTerpakai }} / {{ $jadwal->kuota_harian }} terpakai</span>
-                                </div>
-                                <div
-                                    role="progressbar"
-                                    aria-label="Kuota reservasi online"
-                                    aria-valuemin="0"
-                                    aria-valuemax="{{ $jadwal->kuota_harian }}"
-                                    aria-valuenow="{{ min($kuotaTerpakai, $jadwal->kuota_harian) }}"
-                                    class="h-2 overflow-hidden rounded-full bg-primary-100"
-                                >
-                                    <div class="{{ $kuotaTersedia === 0 ? 'bg-danger' : 'bg-primary-600' }} h-full rounded-full" style="width: {{ $persentaseTerpakai }}%"></div>
-                                </div>
+                            <div class="mt-4">
+                                <p class="mb-2 text-xs font-semibold text-slate-600">Slot jam dan kuota tersisa</p>
+                                <x-slot-pilihan :slots="$jadwal->slot_jam" />
                             </div>
                             <div class="mt-5 flex justify-end">
                                 <a href="{{ route('reservasi.buat', ['jadwal' => $jadwal->id_jadwal, 'tanggal' => $tanggal]) }}" class="inline-flex min-h-10 items-center justify-center rounded-[10px] bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">Reservasi</a>

@@ -181,7 +181,8 @@ Buat sebagai komponen Blade (`resources/views/components/`).
 | **Bilah filter** | Di atas tabel: pencarian, pilihan tanggal, pilihan layanan, pilihan status, tombol Terapkan. |
 | **Label status** | Berbentuk pil, 12 px, 600, warna sesuai tabel Bagian 2. |
 | **Bilah kuota** | Bilah progres tipis: terisi `primary-600` di atas `primary-100`; teks "8 / 10 terpakai". Jika penuh, ganti menjadi merah dan label "Penuh". |
-| **Kartu nomor antrean** | Kartu dengan angka besar (40–56 px, `primary-600`), nama layanan, tanggal, dan label status. |
+| **Pilihan slot jam** | Kumpulan tombol kecil (chip) berisi jam, misalnya `07.00`, `07.30`, ..., tersusun rapat dan membungkus ke baris berikutnya. Tiap chip: tinggi 40 px, sudut 10 px, garis `line`, teks jam; di bawah/di sampingnya teks kecil "sisa 2". Terpilih: latar `primary-600`, teks putih. Penuh atau sudah lewat: abu-abu, tidak dapat diklik, teks "Penuh" atau "Lewat". Hanya satu slot dapat dipilih. |
+| **Kartu nomor antrean** | Kartu dengan angka besar (40–56 px, `primary-600`), nama layanan, tanggal, **jam kunjungan** (misalnya "Datang pukul 07.30 WITA"), dan label status. |
 | **Notifikasi singkat (toast)** | Pojok kanan atas, warna status, hilang sendiri 4 detik. Untuk hasil aksi (berhasil, gagal). |
 | **Dialog konfirmasi** | Modal tengah untuk aksi yang tidak dapat dibatalkan (Batalkan reservasi, Tunda, Hapus). Berisi judul, penjelasan singkat, tombol Batal dan Konfirmasi. |
 | **Keadaan kosong** | Ikon kecil, kalimat singkat ("Belum ada reservasi"), dan tombol aksi bila relevan. |
@@ -193,25 +194,25 @@ Buat sebagai komponen Blade (`resources/views/components/`).
 
 ### Publik
 - **Beranda:** judul + kalimat singkat + tombol "Reservasi Sekarang" dan "Lihat Jadwal"; di bawahnya kartu layanan (4 kartu) dan ringkasan jadwal praktik.
-- **Jadwal & Dokter:** pilihan tanggal; daftar kartu per layanan berisi nama dokter, jam praktik, dan bilah kuota online untuk tanggal itu. Setiap jadwal memiliki tombol "Reservasi"; bila belum login, tombol mengarah ke login lalu kembali ke formulir reservasi.
+- **Jadwal & Dokter:** pilihan tanggal; daftar kartu per layanan berisi nama dokter, jam praktik, dan deretan slot jam (komponen Pilihan slot jam, hanya tampilan) dengan sisa kuota tiap slot untuk tanggal itu. Setiap jadwal memiliki tombol "Reservasi"; bila belum login, tombol mengarah ke login lalu kembali ke formulir reservasi.
 - **Login / Registrasi:** kerangka 4.2. Login: username dan kata sandi. Registrasi: nama lengkap, NIK, nomor WhatsApp/telepon, username, kata sandi, konfirmasi kata sandi.
 
 ### Pasien
 Semua halaman Pasien memakai kerangka situs publik (Bagian 4.3), bukan dasbor.
 - **Reservasi Saya:** di atas, kartu nomor antrean untuk reservasi aktif (nomor, layanan, dokter, tanggal dan jam, status, "Sedang dilayani: nomor X", "Di depan Anda: N antrean") dengan tombol Batalkan bila status `menunggu`. Di bawahnya, tombol "Buat Reservasi" dan daftar singkat reservasi terbaru.
-- **Buat Reservasi:** satu kartu formulir: pilih layanan, pilih tanggal, pilih jadwal (menampilkan jam dan sisa kuota), tombol "Reservasi". Hasil: kartu nomor antrean.
+- **Buat Reservasi:** satu kartu formulir: pilih layanan, pilih tanggal, pilih jadwal (menampilkan jam praktik), lalu **pilih slot jam** (komponen Pilihan slot jam dengan sisa kuota per slot), tombol "Reservasi". Hasil: kartu nomor antrean beserta jam kunjungan.
 - **Riwayat Reservasi:** tabel dengan tanggal, layanan, dokter, nomor antrean, status, dan aksi Batalkan bila memungkinkan.
 
 ### Admin
 - **Dashboard:** baris 4 kartu statistik hari ini (total pendaftaran, menunggu, sedang dilayani, selesai); di bawahnya tabel ringkas antrean hari ini dan kartu pemakaian kuota per jadwal.
-- **Kelola Antrean (halaman paling penting):** pilih layanan dan tanggal. Bagian atas: kartu besar "Sedang Dipanggil" (nomor, nama pasien) dengan tombol **Panggil Berikutnya**, **Hadir**, **Tunda**, **Selesai Dilayani**. Di bawahnya tabel antrean gabungan berurut menurut urutan panggil dengan kolom nomor, nama, sumber, status, jumlah dilewati.
+- **Kelola Antrean (halaman paling penting):** pilih layanan dan tanggal. Bagian atas: kartu besar "Sedang Dipanggil" (nomor, nama pasien) dengan tombol **Panggil Berikutnya**, **Hadir**, **Tunda**, **Selesai Dilayani**. Di bawahnya tabel antrean gabungan berurut menurut urutan panggil dengan kolom jam kunjungan, nomor, nama, sumber, status, jumlah dilewati.
 - **Pendaftaran Walk-in:** langkah 1 cari NIK (jika tidak ada, tampilkan formulir identitas baru); langkah 2 pilih layanan dan jadwal hari ini; hasil menampilkan kartu nomor antrean.
 - **Informasi Reservasi:** bilah filter + tabel + halaman detail; kartu pemantauan kuota per jadwal dan tanggal.
 - **Data Pasien / Dokter / Layanan / Jadwal & Kuota / Akun Admin:** pola yang sama: tabel dengan pencarian, tombol "Tambah" di kanan atas, aksi Ubah dan Hapus per baris, formulir di halaman atau dialog terpisah.
 
 ### Dokter
-- **Jadwal Saya:** tabel hari, jam, layanan, kuota. Hanya-baca.
-- **Daftar Pasien:** pilih tanggal dan jadwal; tabel nomor antrean, nama, sumber, status. Hanya-baca, tanpa tombol aksi.
+- **Jadwal Saya:** tabel hari, jam, layanan, kuota per slot. Hanya-baca.
+- **Daftar Pasien:** pilih tanggal dan jadwal; tabel jam kunjungan, nomor antrean, nama, sumber, status. Hanya-baca, tanpa tombol aksi.
 
 ---
 
@@ -248,6 +249,7 @@ Semua halaman Pasien memakai kerangka situs publik (Bagian 4.3), bukan dasbor.
 | Tampilan ponsel | Sidebar menjadi laci; tabel dapat digulir |
 | Bentuk kartu nomor antrean | Angka besar di dalam kartu |
 | Dasbor Pasien | Tidak ada. Pasien memakai situs publik dengan bilah menu atas (Bagian 4.3) |
+| Slot jam | Durasi 30 menit; ditampilkan sebagai chip jam (Bagian 6) |
 | Dasbor Dokter | Tidak ada. Dokter memakai kerangka sidebar dan halaman pertamanya Jadwal Saya |
 
 Referensi visual: situs rumah sakit biru (palet warna) dan kerangka dasbor sederhana (tata letak).

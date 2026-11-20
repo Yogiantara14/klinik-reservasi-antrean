@@ -14,6 +14,7 @@ return new class extends Migration
             $table->unsignedInteger('id_jadwal');
             $table->unsignedInteger('id_layanan');
             $table->date('tanggal_kunjungan');
+            $table->time('jam_kunjungan');
             $table->integer('nomor_antrean');
             $table->enum('sumber_pendaftaran', ['online', 'walk_in']);
             $table->enum('status', [
@@ -49,6 +50,10 @@ return new class extends Migration
             $table->index(
                 ['id_jadwal', 'tanggal_kunjungan'],
                 'reservasi_jadwal_tanggal_index'
+            );
+            $table->index(
+                ['id_jadwal', 'tanggal_kunjungan', 'jam_kunjungan'],
+                'reservasi_jadwal_tanggal_jam_index'
             );
         });
     }

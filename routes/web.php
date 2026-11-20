@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PasienController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Patient\ReservasiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -38,9 +39,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('role:pasien')->group(function () {
-        Route::get('/reservasi/buat', [HomeController::class, 'reservasiBuat'])->name('reservasi.buat');
-        Route::get('/reservasi-saya', [HomeController::class, 'reservasiSaya'])->name('reservasi.saya');
-        Route::get('/riwayat', [HomeController::class, 'riwayat'])->name('reservasi.riwayat');
+        Route::get('/reservasi/buat', [ReservasiController::class, 'create'])->name('reservasi.buat');
+        Route::post('/reservasi', [ReservasiController::class, 'store'])->name('reservasi.simpan');
+        Route::delete('/reservasi/{reservasi}', [ReservasiController::class, 'cancel'])->name('reservasi.batalkan');
+        Route::get('/reservasi-saya', [ReservasiController::class, 'index'])->name('reservasi.saya');
+        Route::get('/riwayat', [ReservasiController::class, 'history'])->name('reservasi.riwayat');
     });
 
     Route::prefix('dokter')->name('dokter.')->middleware('role:dokter')->group(function () {

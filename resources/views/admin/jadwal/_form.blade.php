@@ -3,6 +3,20 @@
     @if ($method !== 'POST')
         @method($method)
     @endif
+    <div
+        data-slot-preview
+        data-durasi="{{ $durasiSlotMenit }}"
+        class="rounded-xl bg-info-bg px-4 py-3 text-sm text-info-text"
+    >
+        <p data-slot-preview-text>
+            @if ($jumlahSlot)
+                Jadwal ini memiliki {{ $jumlahSlot }} slot.
+            @else
+                Jumlah slot akan dihitung dari jam praktik.
+            @endif
+        </p>
+        <p class="mt-1">Durasi setiap slot {{ $durasiSlotMenit }} menit.</p>
+    </div>
     <div class="grid gap-5 sm:grid-cols-2">
         <div>
             <label for="id_dokter" class="mb-1.5 block text-[13px] font-semibold text-navy-900">Dokter</label>
@@ -34,11 +48,11 @@
             </select>
             @error('hari_praktik')<p class="mt-1 text-sm text-danger-text">{{ $message }}</p>@enderror
         </div>
-        <x-input name="jam_mulai" label="Jam mulai" type="time" :value="$jadwal ? substr($jadwal->jam_mulai, 0, 5) : null" required />
-        <x-input name="jam_selesai" label="Jam selesai" type="time" :value="$jadwal ? substr($jadwal->jam_selesai, 0, 5) : null" required />
-        <x-input name="kuota_harian" label="Kuota harian" type="number" min="0" step="1" :value="$jadwal?->kuota_harian" required />
+        <x-input name="jam_mulai" label="Jam mulai" type="time" :value="$jadwal ? substr($jadwal->jam_mulai, 0, 5) : null" data-slot-mulai required />
+        <x-input name="jam_selesai" label="Jam selesai" type="time" :value="$jadwal ? substr($jadwal->jam_selesai, 0, 5) : null" data-slot-selesai required />
+        <x-input name="kuota_per_slot" label="Kuota per slot" type="number" min="0" step="1" :value="$jadwal?->kuota_per_slot" required />
     </div>
-    <p class="rounded-xl bg-info-bg px-4 py-3 text-sm text-info-text">Kuota hanya berlaku untuk reservasi online. Walk-in tidak dibatasi kuota.</p>
+    <p class="text-sm text-slate-600">Kuota berlaku untuk setiap slot reservasi online. Walk-in tidak dibatasi kuota.</p>
     <div class="flex gap-2">
         <x-button type="submit">Simpan</x-button>
         <a href="{{ route('admin.jadwal-praktik.index') }}" class="inline-flex min-h-10 items-center justify-center rounded-[10px] border border-primary-600 bg-surface px-4 text-sm font-semibold text-primary-600 hover:bg-primary-50">Batal</a>

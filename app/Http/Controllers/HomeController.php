@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPraktik;
+use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,7 +51,7 @@ class HomeController extends Controller
         return view('home', compact('ringkasanJadwal'));
     }
 
-    public function jadwal(Request $request): View
+    public function jadwal(Request $request, SlotJadwal $slotJadwal): View
     {
         $tanggal = $request->validate([
             'tanggal' => ['nullable', 'date_format:Y-m-d'],
@@ -66,14 +67,11 @@ class HomeController extends Controller
         ][Carbon::parse($tanggal)->dayOfWeekIso - 1];
         $jadwalPerLayanan = JadwalPraktik::query()
             ->with(['dokter', 'layanan'])
-            ->withCount(['reservasi as kuota_terpakai' => fn ($query) => $query
-                ->whereDate('tanggal_kunjungan', $tanggal)
-                ->where('sumber_pendaftaran', 'online')
-                ->where('status', '!=', 'dibatalkan')])
             ->where('hari_praktik', $hariPraktik)
             ->orderBy('id_layanan')
             ->orderBy('jam_mulai')
             ->get()
+            ->each(fn (JadwalPraktik $jadwal) => $jadwal->setAttribute('slot_jam', $slotJadwal->untukTanggal($jadwal, $tanggal)))
             ->groupBy(fn (JadwalPraktik $item): string => $item->layanan->nama_layanan);
 
         return view('pages.jadwal', compact('tanggal', 'jadwalPerLayanan'));
@@ -91,21 +89,6 @@ class HomeController extends Controller
     public function adminDashboard(): View
     {
         return view('pages.dashboard', ['role' => 'admin', 'title' => 'Dashboard']);
-    }
-
-    public function reservasiBuat(): View
-    {
-        return view('pages.patient-placeholder', ['title' => 'Buat Reservasi']);
-    }
-
-    public function reservasiSaya(): View
-    {
-        return view('pages.patient-placeholder', ['title' => 'Reservasi Saya']);
-    }
-
-    public function riwayat(): View
-    {
-        return view('pages.patient-placeholder', ['title' => 'Riwayat Reservasi']);
     }
 
     public function jadwalSaya(): View

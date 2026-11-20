@@ -58,4 +58,48 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-toast]').forEach((toast) => {
         window.setTimeout(() => toast.remove(), 4000);
     });
+
+    document.querySelectorAll('[data-slot-preview]').forEach((preview) => {
+        const start = preview.querySelector('[data-slot-mulai]');
+        const end = preview.querySelector('[data-slot-selesai]');
+        const output = preview.querySelector('[data-slot-preview-text]');
+        const duration = Number(preview.dataset.durasi);
+
+        if (!start || !end || !output || !duration) {
+            return;
+        }
+
+        const toMinutes = (value) => {
+            const match = /^(\d{2}):(\d{2})$/.exec(value);
+            return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+        };
+
+        const updateSlotCount = () => {
+            const startMinutes = toMinutes(start.value);
+            const endMinutes = toMinutes(end.value);
+
+            if (startMinutes === null || endMinutes === null) {
+                output.textContent = 'Jumlah slot akan dihitung dari jam praktik.';
+                return;
+            }
+
+            const difference = endMinutes - startMinutes;
+
+            if (difference <= 0) {
+                output.textContent = 'Jam selesai harus setelah jam mulai.';
+                return;
+            }
+
+            if (difference % duration !== 0) {
+                output.textContent = `Rentang jam harus kelipatan ${duration} menit.`;
+                return;
+            }
+
+            output.textContent = `Jadwal ini memiliki ${difference / duration} slot.`;
+        };
+
+        start.addEventListener('input', updateSlotCount);
+        end.addEventListener('input', updateSlotCount);
+        updateSlotCount();
+    });
 });

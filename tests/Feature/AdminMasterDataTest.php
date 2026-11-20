@@ -75,21 +75,21 @@ class AdminMasterDataTest extends TestCase
         $jadwal = JadwalPraktik::query()->firstOrFail();
         $this->assertDatabaseHas('jadwal_praktik', [
             'id_jadwal' => $jadwal->id_jadwal,
-            'kuota_harian' => 12,
+            'kuota_per_slot' => 12,
         ]);
 
         $this->put(route('admin.jadwal-praktik.update', $jadwal), [
             ...$this->scheduleData($dokter, $layanan),
             'jam_mulai' => '19:00',
             'jam_selesai' => '21:00',
-            'kuota_harian' => 20,
+            'kuota_per_slot' => 20,
         ])->assertRedirect(route('admin.jadwal-praktik.index'));
 
         $this->assertDatabaseHas('jadwal_praktik', [
             'id_jadwal' => $jadwal->id_jadwal,
             'jam_mulai' => '19:00',
             'jam_selesai' => '21:00',
-            'kuota_harian' => 20,
+            'kuota_per_slot' => 20,
         ]);
     }
 
@@ -123,6 +123,27 @@ class AdminMasterDataTest extends TestCase
         $this->assertDatabaseCount('jadwal_praktik', 1);
     }
 
+    public function test_practice_schedule_rejects_duration_that_does_not_make_full_slots(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+
+        $this->actingAs($admin)
+            ->from(route('admin.jadwal-praktik.create'))
+            ->post(route('admin.jadwal-praktik.store'), [
+                ...$this->scheduleData($dokter, $layanan),
+                'jam_mulai' => '18:00',
+                'jam_selesai' => '20:15',
+            ])
+            ->assertRedirect(route('admin.jadwal-praktik.create'))
+            ->assertSessionHasErrors([
+                'jam_selesai' => 'Durasi jadwal harus kelipatan 30 menit.',
+            ]);
+
+        $this->assertDatabaseCount('jadwal_praktik', 0);
+    }
+
     public function test_practice_schedule_cannot_be_deleted_when_used_by_a_reservation(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -138,6 +159,7 @@ class AdminMasterDataTest extends TestCase
             'id_jadwal' => $jadwal->id_jadwal,
             'id_layanan' => $layanan->id_layanan,
             'tanggal_kunjungan' => '2026-11-23',
+            'jam_kunjungan' => '18:00:00',
             'nomor_antrean' => 1,
             'sumber_pendaftaran' => 'online',
             'status' => 'menunggu',
@@ -179,10 +201,12 @@ class AdminMasterDataTest extends TestCase
         $this->get(route('admin.jadwal-praktik.index'))
             ->assertOk()
             ->assertSee('18.00–20.00 WITA')
+            ->assertSee('4 slot')
             ->assertSee('Semua layanan');
         $this->get(route('admin.jadwal-praktik.create'))
             ->assertOk()
-            ->assertSee('Kuota hanya berlaku untuk reservasi online. Walk-in tidak dibatasi kuota.');
+            ->assertSee('Kuota per slot')
+            ->assertSee('Durasi setiap slot 30 menit.');
     }
 
     private function createLayanan(string $nama = 'Layanan Uji'): Layanan
@@ -215,7 +239,7 @@ class AdminMasterDataTest extends TestCase
             'hari_praktik' => 'senin',
             'jam_mulai' => $mulai,
             'jam_selesai' => $selesai,
-            'kuota_harian' => 10,
+            'kuota_per_slot' => 10,
         ]);
     }
 
@@ -227,7 +251,7 @@ class AdminMasterDataTest extends TestCase
             'hari_praktik' => 'senin',
             'jam_mulai' => '18:00',
             'jam_selesai' => '20:00',
-            'kuota_harian' => 12,
+            'kuota_per_slot' => 12,
         ];
     }
 }

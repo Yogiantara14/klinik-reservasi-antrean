@@ -46,7 +46,7 @@ class AuthenticationTest extends TestCase
             'nama_dokter' => 'Dokter Uji',
             'spesialisasi' => 'Umum',
         ]);
-        $tanggal = today()->toDateString();
+        $tanggal = today()->addDay()->toDateString();
         $hari = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::parse($tanggal)->dayOfWeekIso - 1];
         $jadwal = JadwalPraktik::create([
             'id_dokter' => $dokter->id_dokter,
@@ -54,7 +54,7 @@ class AuthenticationTest extends TestCase
             'hari_praktik' => $hari,
             'jam_mulai' => '18:00:00',
             'jam_selesai' => '20:00:00',
-            'kuota_harian' => 5,
+            'kuota_per_slot' => 2,
         ]);
         $pasien = Pasien::create([
             'nama_lengkap' => 'Pasien Uji',
@@ -72,6 +72,7 @@ class AuthenticationTest extends TestCase
                 'id_jadwal' => $jadwal->id_jadwal,
                 'id_layanan' => $layanan->id_layanan,
                 'tanggal_kunjungan' => $tanggal,
+                'jam_kunjungan' => '18:00:00',
                 'nomor_antrean' => $index + 1,
                 'sumber_pendaftaran' => $data['sumber_pendaftaran'],
                 'status' => $data['status'],
@@ -81,7 +82,8 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('jadwal', ['tanggal' => $tanggal]))
             ->assertOk()
-            ->assertSee('4 dari 5 kuota tersedia')
+            ->assertSee('18.00')
+            ->assertSee('sisa 1')
             ->assertSee(route('reservasi.buat', ['jadwal' => $jadwal->id_jadwal, 'tanggal' => $tanggal]));
     }
 
@@ -229,12 +231,28 @@ class AuthenticationTest extends TestCase
             'nik' => '1234567890123456',
             'no_whatsapp' => '0811111111',
         ]);
-        $tujuan = route('reservasi.buat', ['jadwal' => 12, 'tanggal' => '2026-11-23']);
+        $layanan = Layanan::create(['nama_layanan' => 'Umum']);
+        $userDokter = User::factory()->create(['role' => 'dokter']);
+        $dokter = Dokter::create([
+            'id_user' => $userDokter->id_user,
+            'nama_dokter' => 'Dokter Uji',
+            'spesialisasi' => 'Umum',
+        ]);
+        $tanggal = today()->addDay()->toDateString();
+        $jadwal = JadwalPraktik::create([
+            'id_dokter' => $dokter->id_dokter,
+            'id_layanan' => $layanan->id_layanan,
+            'hari_praktik' => ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::parse($tanggal)->dayOfWeekIso - 1],
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '20:00:00',
+            'kuota_per_slot' => 2,
+        ]);
+        $tujuan = route('reservasi.buat', ['jadwal' => $jadwal->id_jadwal, 'tanggal' => $tanggal]);
 
         $this->get($tujuan)->assertRedirect(route('login'));
         $this->post(route('login.store'), ['username' => 'pasien', 'password' => 'password'])
             ->assertRedirect($tujuan);
-        $this->get($tujuan)->assertOk()->assertSee('Halaman ini akan dibuat pada tahap berikutnya.');
+        $this->get($tujuan)->assertOk()->assertSee('Buat Reservasi');
     }
 
     public function test_patient_registration_returns_to_the_intended_page(): void

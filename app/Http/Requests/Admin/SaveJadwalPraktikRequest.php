@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\JadwalPraktik;
+use App\Support\SlotJadwal;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -23,7 +24,7 @@ class SaveJadwalPraktikRequest extends FormRequest
             'hari_praktik' => ['required', 'in:'.implode(',', self::HARI)],
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
-            'kuota_harian' => ['required', 'integer', 'min:0'],
+            'kuota_per_slot' => ['required', 'integer', 'min:0'],
         ];
     }
 
@@ -32,6 +33,18 @@ class SaveJadwalPraktikRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if (! app(SlotJadwal::class)->durasiJadwalValid(
+                    $this->input('jam_mulai'),
+                    $this->input('jam_selesai'),
+                )) {
+                    $validator->errors()->add(
+                        'jam_selesai',
+                        'Durasi jadwal harus kelipatan '.config('antrean.durasi_slot_menit').' menit.',
+                    );
+
                     return;
                 }
 
@@ -67,9 +80,9 @@ class SaveJadwalPraktikRequest extends FormRequest
             'jam_selesai.required' => 'Jam selesai wajib diisi.',
             'jam_selesai.date_format' => 'Format jam selesai tidak valid.',
             'jam_selesai.after' => 'Jam selesai harus setelah jam mulai.',
-            'kuota_harian.required' => 'Kuota harian wajib diisi.',
-            'kuota_harian.integer' => 'Kuota harian harus berupa bilangan bulat.',
-            'kuota_harian.min' => 'Kuota harian tidak boleh kurang dari 0.',
+            'kuota_per_slot.required' => 'Kuota per slot wajib diisi.',
+            'kuota_per_slot.integer' => 'Kuota per slot harus berupa bilangan bulat.',
+            'kuota_per_slot.min' => 'Kuota per slot tidak boleh kurang dari 0.',
         ];
     }
 }

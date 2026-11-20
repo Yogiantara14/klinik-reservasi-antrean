@@ -68,7 +68,7 @@ class DatabaseSeeder extends Seeder
                 'hari_praktik' => $namaHari,
                 'jam_mulai' => '07:00:00',
                 'jam_selesai' => '10:00:00',
-                'kuota_harian' => 20,
+                'kuota_per_slot' => 3,
             ]);
             JadwalPraktik::create([
                 'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
@@ -76,7 +76,7 @@ class DatabaseSeeder extends Seeder
                 'hari_praktik' => $namaHari,
                 'jam_mulai' => '16:00:00',
                 'jam_selesai' => '21:00:00',
-                'kuota_harian' => 25,
+                'kuota_per_slot' => 3,
             ]);
         }
 
@@ -92,7 +92,7 @@ class DatabaseSeeder extends Seeder
                     'hari_praktik' => $namaHari,
                     'jam_mulai' => '18:00:00',
                     'jam_selesai' => '20:00:00',
-                    'kuota_harian' => $namaLayanan === 'Spesialis Kulit' ? 10 : 15,
+                    'kuota_per_slot' => 2,
                 ]);
             }
         }

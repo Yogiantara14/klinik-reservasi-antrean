@@ -49,7 +49,7 @@
                         <th scope="col" class="px-4 py-3">Layanan</th>
                         <th scope="col" class="px-4 py-3">Hari</th>
                         <th scope="col" class="px-4 py-3">Jam</th>
-                        <th scope="col" class="px-4 py-3">Kuota harian</th>
+                        <th scope="col" class="px-4 py-3">Kuota per slot</th>
                         <th scope="col" class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </x-slot:head>
@@ -59,7 +59,7 @@
                         <td class="px-4 py-3">{{ $item->layanan->nama_layanan }}</td>
                         <td class="px-4 py-3">{{ ucfirst($item->hari_praktik) }}</td>
                         <td class="whitespace-nowrap px-4 py-3">{{ \Illuminate\Support\Carbon::parse($item->jam_mulai)->format('H.i') }}–{{ \Illuminate\Support\Carbon::parse($item->jam_selesai)->format('H.i') }} WITA</td>
-                        <td class="px-4 py-3">{{ $item->kuota_harian }}</td>
+                        <td class="px-4 py-3">{{ $item->kuota_per_slot }} per slot <span class="text-slate-600">· {{ $item->jumlah_slot }} slot</span></td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('admin.jadwal-praktik.edit', $item) }}" class="inline-flex min-h-10 items-center rounded-[10px] border border-primary-600 px-3 text-sm font-semibold text-primary-600 hover:bg-primary-50">Ubah</a>

@@ -14,13 +14,19 @@ class JadwalPraktik extends Model
 
     public $timestamps = false;
 
+    protected $casts = [
+        'jam_mulai' => 'string',
+        'jam_selesai' => 'string',
+        'kuota_per_slot' => 'integer',
+    ];
+
     protected $fillable = [
         'id_dokter',
         'id_layanan',
         'hari_praktik',
         'jam_mulai',
         'jam_selesai',
-        'kuota_harian',
+        'kuota_per_slot',
     ];
 
     public function dokter(): BelongsTo
