@@ -2,24 +2,99 @@
 
 namespace Database\Seeders;
 
+use App\Models\Dokter;
+use App\Models\JadwalPraktik;
+use App\Models\Layanan;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $layanan = [];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        foreach (['Umum', 'Spesialis Gigi', 'Spesialis Mata', 'Spesialis Kulit'] as $namaLayanan) {
+            $layanan[$namaLayanan] = Layanan::create(['nama_layanan' => $namaLayanan]);
+        }
+
+        // Kata sandi berikut hanya untuk akun awal dan harus diganti sebelum digunakan.
+        $kataSandiSementara = 'GantiSementara123!';
+
+        User::create([
+            'username' => 'admin',
+            'password_hash' => Hash::make($kataSandiSementara),
+            'role' => 'admin',
         ]);
+
+        $dataDokter = [
+            ['username' => 'dokter1', 'nama' => 'Dokter Umum', 'layanan' => 'Umum'],
+            ['username' => 'dokter2', 'nama' => 'Dokter Spesialis Gigi', 'layanan' => 'Spesialis Gigi'],
+            ['username' => 'dokter3', 'nama' => 'Dokter Spesialis Mata', 'layanan' => 'Spesialis Mata'],
+            ['username' => 'dokter4', 'nama' => 'Dokter Spesialis Kulit', 'layanan' => 'Spesialis Kulit'],
+        ];
+
+        $dokterPerLayanan = [];
+
+        foreach ($dataDokter as $data) {
+            $akun = User::create([
+                'username' => $data['username'],
+                'password_hash' => Hash::make($kataSandiSementara),
+                'role' => 'dokter',
+            ]);
+
+            $dokterPerLayanan[$data['layanan']] = Dokter::create([
+                'id_user' => $akun->id_user,
+                'nama_dokter' => $data['nama'],
+            ]);
+        }
+
+        $hari = [
+            'senin',
+            'selasa',
+            'rabu',
+            'kamis',
+            'jumat',
+            'sabtu',
+            'minggu',
+        ];
+
+        // Kuota ini hanya contoh dan harus disesuaikan dengan kapasitas klinik.
+        foreach ($hari as $namaHari) {
+            JadwalPraktik::create([
+                'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
+                'id_layanan' => $layanan['Umum']->id_layanan,
+                'hari_praktik' => $namaHari,
+                'jam_mulai' => '07:00:00',
+                'jam_selesai' => '10:00:00',
+                'kuota_harian' => 20,
+            ]);
+            JadwalPraktik::create([
+                'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
+                'id_layanan' => $layanan['Umum']->id_layanan,
+                'hari_praktik' => $namaHari,
+                'jam_mulai' => '16:00:00',
+                'jam_selesai' => '21:00:00',
+                'kuota_harian' => 25,
+            ]);
+        }
+
+        foreach ([
+            'Spesialis Mata' => ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
+            'Spesialis Gigi' => ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
+            'Spesialis Kulit' => ['senin', 'rabu', 'jumat'],
+        ] as $namaLayanan => $hariPraktik) {
+            foreach ($hariPraktik as $namaHari) {
+                JadwalPraktik::create([
+                    'id_dokter' => $dokterPerLayanan[$namaLayanan]->id_dokter,
+                    'id_layanan' => $layanan[$namaLayanan]->id_layanan,
+                    'hari_praktik' => $namaHari,
+                    'jam_mulai' => '18:00:00',
+                    'jam_selesai' => '20:00:00',
+                    'kuota_harian' => $namaLayanan === 'Spesialis Kulit' ? 10 : 15,
+                ]);
+            }
+        }
     }
 }
