@@ -1,7 +1,32 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [HomeController::class, 'dashboard'])->name('dashboard');
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
+        Route::get('/dashboard', [HomeController::class, 'adminDashboard'])->name('dashboard');
+    });
+
+    Route::prefix('pasien')->name('pasien.')->middleware('role:pasien')->group(function () {
+        Route::get('/reservasi-saya', [HomeController::class, 'reservasiSaya'])->name('reservasi-saya');
+    });
+
+    Route::prefix('dokter')->name('dokter.')->middleware('role:dokter')->group(function () {
+        Route::get('/jadwal-saya', [HomeController::class, 'jadwalSaya'])->name('jadwal-saya');
+    });
 });

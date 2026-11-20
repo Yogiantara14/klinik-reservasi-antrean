@@ -1,9 +1,54 @@
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-primary-50: #F2F5FE;
+    --color-primary-100: #E8ECFD;
+    --color-primary-500: #4F5FE1;
+    --color-primary-600: #1429D6;
+    --color-primary-700: #0F1FB0;
+    --color-primary-800: #0A1F93;
+    --color-danger: #DC2626;
+    --color-navy-900: #131937;
+    --color-slate-600: #5B627A;
+    --color-slate-400: #9AA1B8;
+    --color-line: #DDE3F8;
+    --color-surface: #FFFFFF;
+    --color-success-bg: #DCFCE7;
+    --color-success-text: #15803D;
+    --color-warning-bg: #FEF3C7;
+    --color-warning-text: #B45309;
+    --color-danger-bg: #FEE2E2;
+    --color-danger-text: #B91C1C;
+    --color-info-bg: #E8ECFD;
+    --color-info-text: #1429D6;
+    --color-status-waiting-bg: #FEF3C7;
+    --color-status-waiting-text: #B45309;
+    --color-status-skipped-bg: #FFEDD5;
+    --color-status-skipped-text: #C2410C;
+    --color-status-serving-bg: #E8ECFD;
+    --color-status-serving-text: #1429D6;
+    --color-status-completed-bg: #DCFCE7;
+    --color-status-completed-text: #15803D;
+    --color-status-cancelled-bg: #F1F2F6;
+    --color-status-cancelled-text: #5B627A;
+    --color-source-online-bg: #E8ECFD;
+    --color-source-online-text: #1429D6;
+    --color-source-walk-in-bg: #F1F2F6;
+    --color-source-walk-in-text: #5B627A;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --shadow-card: 0 1px 3px rgba(20, 41, 214, 0.06);
+}
+
+@layer base {
+    body {
+        @apply bg-primary-50 font-sans text-navy-900 antialiased;
+    }
 }

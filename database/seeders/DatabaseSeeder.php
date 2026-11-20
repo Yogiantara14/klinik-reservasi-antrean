@@ -7,7 +7,6 @@ use App\Models\JadwalPraktik;
 use App\Models\Layanan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,7 +23,7 @@ class DatabaseSeeder extends Seeder
 
         User::create([
             'username' => 'admin',
-            'password_hash' => Hash::make($kataSandiSementara),
+            'password_hash' => $kataSandiSementara,
             'role' => 'admin',
         ]);
 
@@ -40,7 +39,7 @@ class DatabaseSeeder extends Seeder
         foreach ($dataDokter as $data) {
             $akun = User::create([
                 'username' => $data['username'],
-                'password_hash' => Hash::make($kataSandiSementara),
+                'password_hash' => $kataSandiSementara,
                 'role' => 'dokter',
             ]);
 
