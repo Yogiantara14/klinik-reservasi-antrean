@@ -1,6 +1,6 @@
 # ERD dan Kamus Data — Sistem Reservasi dan Antrean Klinik Dr. Wayan Budiana, M.Kes
 
-Sumber kebenaran untuk nama tabel, kolom, tipe data, dan kunci. Sistem memiliki tepat **6 tabel aplikasi**, total **30 kolom**. Kolom di luar daftar ini tidak boleh ditambahkan tanpa persetujuan pengembang.
+Sumber kebenaran untuk nama tabel, kolom, tipe data, dan kunci. Sistem memiliki tepat **6 tabel aplikasi**, total **31 kolom**. Kolom di luar daftar ini tidak boleh ditambahkan tanpa persetujuan pengembang.
 
 ## Ringkasan seluruh kamus data
 
@@ -8,11 +8,11 @@ Sumber kebenaran untuk nama tabel, kolom, tipe data, dan kunci. Sistem memiliki 
 |---|---|---|---|
 | D1 | `users` | 4 | Menyimpan akun dan peran pengguna. |
 | D2 | `pasien` | 5 | Menyimpan identitas Pasien. |
-| D3 | `dokter` | 3 | Menyimpan identitas Dokter. |
+| D3 | `dokter` | 4 | Menyimpan identitas dan spesialisasi Dokter. |
 | D4 | `layanan` | 2 | Menyimpan jenis Layanan klinik. |
 | D5 | `jadwal_praktik` | 7 | Menyimpan jadwal dan Kuota Harian reservasi online. |
 | D6 | `reservasi` | 9 | Menyimpan reservasi online dan walk-in serta status antrean. |
-| | **Total** | **30** | **6 tabel** |
+| | **Total** | **31** | **6 tabel** |
 
 ## Diagram ERD (Mermaid)
 
@@ -43,6 +43,7 @@ erDiagram
         INT id_dokter PK
         INT id_user FK
         VARCHAR nama_dokter
+        VARCHAR spesialisasi
     }
     LAYANAN {
         INT id_layanan PK
@@ -120,6 +121,7 @@ Tabel `dokter` digunakan untuk menyimpan informasi identitas Dokter yang mempuny
 | `id_dokter` | INT | - | PK | Tidak | AUTO_INCREMENT | Identitas unik Dokter. |
 | `id_user` | INT | - | FK, UNIQUE | Tidak | - | Menghubungkan data Dokter dengan akun login pada tabel `users`. |
 | `nama_dokter` | VARCHAR | 100 | - | Tidak | - | Nama lengkap Dokter. |
+| `spesialisasi` | VARCHAR | 50 | - | Tidak | - | Bidang spesialisasi Dokter, diisi saat data Dokter ditambahkan (misalnya Umum, Spesialis Gigi). |
 
 Catatan: setiap Dokter wajib memiliki akun pada tabel `users` agar dapat login dan melihat Jadwal Praktik serta daftar pasiennya.
 

@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AkunAdminController;
+use App\Http\Controllers\Admin\DokterController;
 use App\Http\Controllers\Admin\JadwalPraktikController;
 use App\Http\Controllers\Admin\LayananController;
+use App\Http\Controllers\Admin\PasienController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\HomeController;
@@ -23,6 +26,11 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
         Route::get('/dashboard', [HomeController::class, 'adminDashboard'])->name('dashboard');
+        Route::resource('pasien', PasienController::class)->except(['show', 'destroy']);
+        Route::resource('dokter', DokterController::class)->except('show');
+        Route::resource('akun-admin', AkunAdminController::class)
+            ->except('show')
+            ->parameters(['akun-admin' => 'akunAdmin']);
         Route::resource('layanan', LayananController::class)->except('show');
         Route::resource('jadwal-praktik', JadwalPraktikController::class)
             ->except('show')

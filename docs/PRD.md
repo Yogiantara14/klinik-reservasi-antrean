@@ -168,13 +168,13 @@ Transisi lain tidak diizinkan.
 
 ## 6. Ringkasan model data (6 tabel)
 
-Mengikuti ERD dan kamus data final (`docs/ERD.md`), yang merupakan sumber kebenaran untuk nama tabel, kolom, tipe, dan kunci. Ringkasan (30 kolom):
+Mengikuti ERD dan kamus data final (`docs/ERD.md`), yang merupakan sumber kebenaran untuk nama tabel, kolom, tipe, dan kunci. Ringkasan (31 kolom):
 
 | DFD | Tabel | Kolom |
 |---|---|---|
 | D1 | `users` | id_user (PK), username (unik), password_hash, role (`pasien`/`admin`/`dokter`) |
 | D2 | `pasien` | id_pasien (PK), id_user (FK, unik, boleh NULL), nama_lengkap, nik (CHAR 16, unik), no_whatsapp |
-| D3 | `dokter` | id_dokter (PK), id_user (FK, unik, wajib), nama_dokter |
+| D3 | `dokter` | id_dokter (PK), id_user (FK, unik, wajib), nama_dokter, spesialisasi (VARCHAR 50, wajib) |
 | D4 | `layanan` | id_layanan (PK), nama_layanan (unik) |
 | D5 | `jadwal_praktik` | id_jadwal (PK), id_dokter (FK), id_layanan (FK), hari_praktik (ENUM senin–minggu), jam_mulai, jam_selesai, kuota_harian |
 | D6 | `reservasi` | id_reservasi (PK), id_pasien (FK), id_jadwal (FK), id_layanan (FK), tanggal_kunjungan, nomor_antrean, sumber_pendaftaran (`online`/`walk_in`), status (default `menunggu`), jumlah_dilewati (default 0) |
@@ -233,6 +233,9 @@ Sebagai Pasien/Admin/Dokter, saya ingin login agar mengakses fitur sesuai peran.
 - KP: dua jadwal sama (dokter, hari, jam) tidak boleh duplikat.
 
 **F-204 Kelola data dokter dan akunnya.** Lihat, tambah, ubah, hapus.
+- KP: daftar dokter berkolom berurutan: Nama Dokter, Spesialisasi, Username Akun, Jadwal Praktik, Aksi.
+- KP: Spesialisasi adalah kolom `spesialisasi` pada tabel `dokter` (wajib, maks 50 karakter), diisi saat menambah atau mengubah dokter. Formulir tambah/ubah memuat nama_dokter, spesialisasi, username, dan kata sandi.
+- KP: kolom Jadwal Praktik menampilkan ringkasan yang mudah dibaca (bukan angka), dikelompokkan menurut jam yang sama dan hari berurutan diringkas, misalnya "Senin–Jumat: 18.00–20.00 WITA" atau "Setiap hari: 07.00–10.00 dan 16.00–21.00 WITA". Dokter tanpa jadwal menampilkan "Belum ada jadwal".
 - KP: menambah dokter sekaligus membuat akun login (`users`, peran `dokter`).
 - KP: dokter yang sudah punya jadwal tidak boleh dihapus (BR-27).
 
