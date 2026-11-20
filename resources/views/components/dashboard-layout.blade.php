@@ -14,11 +14,6 @@
             ['label' => 'Jadwal & Kuota'],
             ['label' => 'Akun Admin'],
         ],
-        'pasien' => [
-            ['label' => 'Reservasi Saya', 'route' => 'pasien.reservasi-saya'],
-            ['label' => 'Buat Reservasi'],
-            ['label' => 'Riwayat Reservasi'],
-        ],
         'dokter' => [
             ['label' => 'Jadwal Saya', 'route' => 'dokter.jadwal-saya'],
             ['label' => 'Daftar Pasien'],

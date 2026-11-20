@@ -52,7 +52,7 @@ Sistem web yang memungkinkan:
 
 | Kemampuan | Tamu (belum login) | Pasien | Admin | Dokter |
 |---|:-:|:-:|:-:|:-:|
-| Melihat informasi layanan dan jadwal praktik | Ya | Ya | Ya | Ya |
+| Melihat informasi layanan, dokter, dan jadwal praktik (situs publik, tanpa login) | Ya | Ya | Ya | Ya |
 | Registrasi akun pasien | Ya | — | — | — |
 | Login | Ya | Ya | Ya | Ya |
 | Reservasi online | — | Ya | — | — |
@@ -212,7 +212,8 @@ Sebagai calon pasien, saya ingin membuat akun agar dapat melakukan reservasi onl
 
 **F-102 Login semua peran.**
 Sebagai Pasien/Admin/Dokter, saya ingin login agar mengakses fitur sesuai peran.
-- KP: setelah login, pengguna diarahkan ke halaman utama sesuai peran: Admin ke Dashboard, Pasien ke Reservasi Saya, Dokter ke Jadwal Saya. Pasien dan Dokter tidak memiliki dasbor terpisah.
+- KP: setelah login, Admin diarahkan ke Dashboard dan Dokter ke Jadwal Saya.
+- KP: Pasien tidak memiliki dasbor. Antarmuka Pasien berupa situs publik dengan bilah menu di atas. Setelah login atau registrasi, Pasien dikembalikan ke halaman yang dituju sebelumnya (misalnya Buat Reservasi); bila tidak ada, ke Beranda.
 - KP: kredensial salah menampilkan pesan error tanpa membocorkan apakah username terdaftar. Login memakai username dan kata sandi.
 - KP: pengguna dapat logout.
 
@@ -240,18 +241,20 @@ Sebagai Pasien/Admin/Dokter, saya ingin login agar mengakses fitur sesuai peran.
 
 ### P3 — Reservasi online (Pasien)
 
-**F-301 Melihat informasi layanan dan jadwal.** Dapat dibuka tanpa login.
-- KP: menampilkan layanan, dokter, hari, jam, dan ketersediaan kuota untuk tanggal yang dipilih.
+**F-301 Melihat informasi layanan, dokter, dan jadwal.** Halaman publik "Jadwal & Dokter", dapat dibuka siapa saja tanpa login.
+- KP: menampilkan layanan, nama dokter, hari, jam, dan ketersediaan kuota online untuk tanggal yang dipilih.
+- KP: setiap jadwal memiliki tombol "Reservasi". Bila belum login, tombol mengarahkan ke halaman login (dengan tautan ke registrasi), lalu setelah login kembali ke formulir reservasi.
 
 **F-302 Reservasi online.**
 Sebagai pasien, saya ingin memilih layanan, jadwal, dan tanggal untuk mendapat nomor antrean.
+- KP: hanya pengguna yang sudah login sebagai Pasien yang dapat membuat reservasi; Tamu diarahkan ke login.
 - KP: tanggal hanya yang jatuh pada hari praktik jadwal dan sesuai jendela pemesanan (BR-25).
 - KP: ditolak bila kuota habis (BR-07) dengan pesan jelas.
 - KP: ditolak bila pendaftaran ganda (BR-08).
 - KP: bila lolos, reservasi tersimpan berstatus `menunggu`, sumber `online`, nomor antrean terbit (BR-09 s.d. BR-12), dan ditampilkan ke pasien.
 - KP: pemeriksaan dan penyimpanan berada dalam satu transaksi (Bagian 0 butir 5).
 
-**F-303 Riwayat dan status.** Pasien melihat daftar reservasinya, status, dan nomor antrean.
+**F-303 Riwayat dan status.** Pasien yang sudah login melihat daftar reservasinya, status, dan nomor antrean melalui menu "Reservasi Saya" dan "Riwayat" di bilah menu atas.
 - KP: hanya data milik pasien yang login.
 - KP: menampilkan nomor yang sedang dilayani pada layanan dan tanggal yang sama serta jumlah antrean aktif di depan pasien.
 
@@ -321,8 +324,8 @@ KP umum P5: semua perubahan status mengikuti tabel transisi pada Bagian 5; trans
 
 | Area | Halaman |
 |---|---|
-| Publik | Beranda, informasi layanan dan jadwal, registrasi, login |
-| Pasien | Reservasi Saya (halaman utama setelah login: reservasi aktif, nomor antrean, status, tombol batal), buat reservasi, riwayat reservasi |
+| Publik (tanpa login) | Beranda, Jadwal & Dokter, registrasi, login |
+| Pasien (perlu login, tampil di bilah menu atas situs publik, tanpa sidebar) | Buat Reservasi, Reservasi Saya (reservasi aktif, nomor antrean, status, tombol batal), Riwayat Reservasi |
 | Admin | Dashboard (halaman utama); data pasien; data dokter dan akun; data layanan; jadwal dan kuota; akun admin; pendaftaran walk-in; informasi reservasi (daftar, detail, filter, pantau kuota); kelola antrean |
 | Dokter | Jadwal Saya (halaman utama setelah login), daftar pasien per tanggal |
 
@@ -333,9 +336,10 @@ KP umum P5: semua perubahan status mengikuti tabel transisi pada Bagian 5; trans
 | Tahap | Isi | Selesai bila |
 |---|---|---|
 | 1 | Migration, model, relasi, seeder (layanan, jadwal sesuai BR-02, akun admin pertama) | `php artisan migrate:fresh --seed` berhasil, data terisi |
-| 2 | Autentikasi 3 peran + middleware + registrasi pasien (F-101, F-102) | Tiga peran login ke halaman utama yang berbeda (Dashboard, Reservasi Saya, Jadwal Saya) |
+| 2 | Autentikasi 3 peran + middleware + registrasi pasien (F-101, F-102) | Tiga peran dapat login dan dibatasi sesuai perannya |
+| 2B | Antarmuka Pasien sebagai situs publik: bilah menu atas, Beranda, Jadwal & Dokter (F-301, hanya-baca), login mengembalikan Pasien ke halaman tujuan | Pasien tidak lagi melihat sidebar; Tamu dapat membuka Beranda dan Jadwal & Dokter tanpa login |
 | 3 | P2 kelola data master (F-201 s.d. F-205) | CRUD berjalan dengan validasi dan penolakan hapus (BR-27) |
-| 4 | P3 informasi publik + reservasi + riwayat + batal (F-301 s.d. F-304) | Kuota dan pendaftaran ganda berfungsi benar |
+| 4 | P3 reservasi + riwayat + batal (F-302 s.d. F-304; F-301 sudah dikerjakan di Tahap 2B) | Kuota dan pendaftaran ganda berfungsi benar |
 | 5 | P4 walk-in (F-401, F-402) | Nomor antrean gabungan terbit tanpa batas kuota |
 | 6 | P5 kelola antrean (F-501 s.d. F-505) | Semua transisi status sesuai tabel |
 | 7 | P6 informasi admin dan dokter (F-601, F-602) | Dokter hanya melihat miliknya, hanya-baca |
@@ -369,5 +373,6 @@ KP umum P5: semua perubahan status mengikuti tabel transisi pada Bagian 5; trans
 | BR-26 | Walk-in hanya untuk hari ini | Ubah validasi tanggal |
 | BR-27 | Data master yang dipakai tidak boleh dihapus | Ubah aturan hapus |
 | Login | Pasien, Admin, dan Dokter login dengan username dan kata sandi (sesuai kamus data) | Ubah kolom `users` |
+| Antarmuka Pasien | Situs publik dengan bilah menu atas; login hanya diwajibkan saat reservasi dan melihat reservasi sendiri | Ubah tata letak dan rute Pasien |
 
 Referensi: Laporan Proyek, DFD (konteks, level 0, level 1), ERD dan kamus data (setelah final).

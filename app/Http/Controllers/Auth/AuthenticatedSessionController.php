@@ -49,7 +49,7 @@ class AuthenticatedSessionController extends Controller
 
         return match ($request->user()->role) {
             'admin' => redirect()->route('admin.dashboard'),
-            'pasien' => redirect()->route('pasien.reservasi-saya'),
+            'pasien' => redirect()->intended(route('home')),
             'dokter' => redirect()->route('dokter.jadwal-saya'),
         };
     }
@@ -60,6 +60,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('home');
     }
 }

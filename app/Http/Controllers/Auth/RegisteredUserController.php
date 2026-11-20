@@ -93,6 +93,6 @@ class RegisteredUserController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('pasien.reservasi-saya');
+        return redirect()->intended(route('home'));
     }
 }

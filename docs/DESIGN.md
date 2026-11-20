@@ -9,7 +9,7 @@ Versi 1.0 — acuan tampilan untuk AI dan pengembang. Dibaca bersama `docs/PRD.m
 1. Semua halaman memakai **satu kerangka dan satu set komponen** di bawah. Jangan membuat gaya baru per halaman.
 2. Warna, huruf, dan ukuran **hanya** boleh memakai token di Bagian 2 dan 3. Jangan menulis kode warna langsung di Blade.
 3. Buat komponen Blade yang bisa dipakai ulang (Bagian 6) sebelum membuat halaman.
-4. Tampilan bergaya **sederhana dan bersih** (kerangka dasbor dengan sidebar kiri, kartu putih, tabel rapi). Jangan menambah foto, ilustrasi besar, animasi berlebihan, atau efek dekoratif.
+4. Tampilan bergaya **sederhana dan bersih**. Admin dan Dokter memakai kerangka dasbor (sidebar kiri, kartu putih, tabel rapi). **Pasien memakai situs publik dengan bilah menu di atas, tanpa sidebar.** Jangan menambah foto, ilustrasi besar, animasi berlebihan, atau efek dekoratif.
 5. Bagian bertanda **[ASUMSI]** adalah perkiraan karena tidak terlihat jelas pada gambar acuan. Boleh diubah pengembang.
 6. Bahasa antarmuka: Indonesia baku.
 
@@ -106,7 +106,7 @@ Jika proyek memakai Tailwind v3, letakkan nilai yang sama di `tailwind.config.js
 
 ## 4. Kerangka halaman
 
-### 4.1 Kerangka dasbor (Admin, Dokter, Pasien yang sudah login)
+### 4.1 Kerangka dasbor (Admin dan Dokter saja)
 
 ```
 ┌──────────┬───────────────────────────────────────────┐
@@ -131,21 +131,37 @@ Terbagi dua, tanpa sidebar:
 - **Kiri (50%):** latar `primary-800` (atau `primary-600`), nama klinik besar berwarna putih, satu kalimat sambutan. Di ponsel panel ini disembunyikan.
 - **Kanan (50%):** latar `primary-50`, kartu putih berisi formulir di tengah, lebar maksimum 420 px.
 
-### 4.3 Kerangka halaman publik (beranda, layanan dan jadwal)
+### 4.3 Kerangka situs publik (Tamu dan Pasien)
 
-Bilah atas putih dengan nama klinik di kiri dan tautan Beranda, Layanan & Jadwal, Masuk, Daftar di kanan (tombol "Daftar" berwarna utama). Konten memakai latar `primary-50` dengan kartu putih. Tanpa foto latar besar. Beranda cukup: judul dan satu kalimat, tombol "Reservasi Sekarang", kartu ringkas layanan, serta kartu jadwal praktik.
+Dipakai untuk Beranda, Jadwal & Dokter, dan semua halaman Pasien. Tanpa sidebar.
+
+- **Bilah atas:** latar putih dengan garis bawah tipis, nama klinik di kiri (ikon salib sederhana), tinggi 64 px, menempel di atas saat digulir.
+  - Tamu: tautan Beranda, Jadwal & Dokter, lalu **Masuk** (tombol sekunder) dan **Daftar** (tombol utama) di kanan.
+  - Pasien yang sudah login: tautan Beranda, Jadwal & Dokter, Reservasi Saya, Riwayat; tombol utama **Buat Reservasi**; di kanan menu nama pasien dengan pilihan Keluar.
+- **Konten:** terpusat, lebar maksimum 1100 px, latar `primary-50`, kartu putih. Tanpa foto latar besar.
+- **Kaki halaman:** satu baris sederhana berisi nama klinik, alamat, dan jam praktik umum.
+- **Ponsel (lebar < 768 px):** tautan menu menjadi menu tombol (hamburger) yang membuka daftar menu ke bawah.
+- Halaman login dan registrasi tetap memakai kerangka 4.2.
 
 ---
 
-## 5. Menu sidebar per peran
+## 5. Menu per peran
+
+**Sidebar (hanya Admin dan Dokter):**
 
 | Peran | Menu |
 |---|---|
 | Admin | Dashboard, Kelola Antrean, Pendaftaran Walk-in, Informasi Reservasi, Data Pasien, Data Dokter, Data Layanan, Jadwal & Kuota, Akun Admin |
-| Pasien | Reservasi Saya, Buat Reservasi, Riwayat Reservasi |
 | Dokter | Jadwal Saya, Daftar Pasien |
 
-Pasien dan Dokter tidak memiliki dasbor terpisah; halaman pertama setelah login adalah *Reservasi Saya* dan *Jadwal Saya*.
+**Bilah menu atas (Tamu dan Pasien, Bagian 4.3):**
+
+| Pengguna | Menu |
+|---|---|
+| Tamu | Beranda, Jadwal & Dokter, Masuk, Daftar |
+| Pasien | Beranda, Jadwal & Dokter, Reservasi Saya, Riwayat, Buat Reservasi |
+
+Pasien tidak memiliki dasbor. Setelah login, Pasien kembali ke halaman yang dituju sebelumnya (misalnya Buat Reservasi), atau ke Beranda. Halaman pertama Admin adalah Dashboard dan Dokter adalah Jadwal Saya.
 
 ---
 
@@ -177,11 +193,12 @@ Buat sebagai komponen Blade (`resources/views/components/`).
 
 ### Publik
 - **Beranda:** judul + kalimat singkat + tombol "Reservasi Sekarang" dan "Lihat Jadwal"; di bawahnya kartu layanan (4 kartu) dan ringkasan jadwal praktik.
-- **Layanan & Jadwal:** pilihan tanggal; daftar kartu per layanan berisi dokter, jam, dan bilah kuota online untuk tanggal itu.
+- **Jadwal & Dokter:** pilihan tanggal; daftar kartu per layanan berisi nama dokter, jam praktik, dan bilah kuota online untuk tanggal itu. Setiap jadwal memiliki tombol "Reservasi"; bila belum login, tombol mengarah ke login lalu kembali ke formulir reservasi.
 - **Login / Registrasi:** kerangka 4.2. Login: username dan kata sandi. Registrasi: nama lengkap, NIK, nomor WhatsApp/telepon, username, kata sandi, konfirmasi kata sandi.
 
 ### Pasien
-- **Reservasi Saya (halaman utama):** di atas, kartu nomor antrean untuk reservasi aktif (nomor, layanan, dokter, tanggal dan jam, status, "Sedang dilayani: nomor X", "Di depan Anda: N antrean") dengan tombol Batalkan bila status `menunggu`. Di bawahnya, tombol "Buat Reservasi" dan daftar singkat reservasi terbaru.
+Semua halaman Pasien memakai kerangka situs publik (Bagian 4.3), bukan dasbor.
+- **Reservasi Saya:** di atas, kartu nomor antrean untuk reservasi aktif (nomor, layanan, dokter, tanggal dan jam, status, "Sedang dilayani: nomor X", "Di depan Anda: N antrean") dengan tombol Batalkan bila status `menunggu`. Di bawahnya, tombol "Buat Reservasi" dan daftar singkat reservasi terbaru.
 - **Buat Reservasi:** satu kartu formulir: pilih layanan, pilih tanggal, pilih jadwal (menampilkan jam dan sisa kuota), tombol "Reservasi". Hasil: kartu nomor antrean.
 - **Riwayat Reservasi:** tabel dengan tanggal, layanan, dokter, nomor antrean, status, dan aksi Batalkan bila memungkinkan.
 
@@ -230,6 +247,7 @@ Buat sebagai komponen Blade (`resources/views/components/`).
 | Warna status pendaftaran | Sesuai tabel Bagian 2 |
 | Tampilan ponsel | Sidebar menjadi laci; tabel dapat digulir |
 | Bentuk kartu nomor antrean | Angka besar di dalam kartu |
-| Halaman dasbor Pasien dan Dokter | Tidak ada (lihat Bagian 5) |
+| Dasbor Pasien | Tidak ada. Pasien memakai situs publik dengan bilah menu atas (Bagian 4.3) |
+| Dasbor Dokter | Tidak ada. Dokter memakai kerangka sidebar dan halaman pertamanya Jadwal Saya |
 
 Referensi visual: situs rumah sakit biru (palet warna) dan kerangka dasbor sederhana (tata letak).

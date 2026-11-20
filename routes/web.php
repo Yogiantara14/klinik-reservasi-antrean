@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/jadwal', [HomeController::class, 'jadwal'])->name('jadwal');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -22,8 +23,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard', [HomeController::class, 'adminDashboard'])->name('dashboard');
     });
 
-    Route::prefix('pasien')->name('pasien.')->middleware('role:pasien')->group(function () {
-        Route::get('/reservasi-saya', [HomeController::class, 'reservasiSaya'])->name('reservasi-saya');
+    Route::middleware('role:pasien')->group(function () {
+        Route::get('/reservasi/buat', [HomeController::class, 'reservasiBuat'])->name('reservasi.buat');
+        Route::get('/reservasi-saya', [HomeController::class, 'reservasiSaya'])->name('reservasi.saya');
+        Route::get('/riwayat', [HomeController::class, 'riwayat'])->name('reservasi.riwayat');
     });
 
     Route::prefix('dokter')->name('dokter.')->middleware('role:dokter')->group(function () {

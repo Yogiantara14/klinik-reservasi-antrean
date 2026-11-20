@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Dokter;
+use App\Models\JadwalPraktik;
+use App\Models\Layanan;
 use App\Models\Pasien;
+use App\Models\Reservasi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -18,14 +22,92 @@ class AuthenticationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(route('login'), false)
-            ->assertSee(route('register'), false);
+            ->assertSee(route('register'), false)
+            ->assertSee('Reservasi Sekarang')
+            ->assertSee('Umum')
+            ->assertSee('Spesialis Gigi')
+            ->assertSee('Spesialis Mata')
+            ->assertSee('Spesialis Kulit');
+    }
+
+    public function test_guests_can_view_the_schedule_page(): void
+    {
+        $this->get(route('jadwal'))
+            ->assertOk()
+            ->assertSee('Jadwal & Dokter');
+    }
+
+    public function test_schedule_page_shows_available_quota_for_online_non_cancelled_reservations(): void
+    {
+        $layanan = Layanan::create(['nama_layanan' => 'Umum']);
+        $userDokter = User::factory()->create(['role' => 'dokter']);
+        $dokter = Dokter::create([
+            'id_user' => $userDokter->id_user,
+            'nama_dokter' => 'Dokter Uji',
+        ]);
+        $tanggal = today()->toDateString();
+        $hari = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::parse($tanggal)->dayOfWeekIso - 1];
+        $jadwal = JadwalPraktik::create([
+            'id_dokter' => $dokter->id_dokter,
+            'id_layanan' => $layanan->id_layanan,
+            'hari_praktik' => $hari,
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '20:00:00',
+            'kuota_harian' => 5,
+        ]);
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien Uji',
+            'nik' => '1234567890123456',
+            'no_whatsapp' => '0811111111',
+        ]);
+
+        foreach ([
+            ['sumber_pendaftaran' => 'online', 'status' => 'menunggu'],
+            ['sumber_pendaftaran' => 'online', 'status' => 'dibatalkan'],
+            ['sumber_pendaftaran' => 'walk_in', 'status' => 'menunggu'],
+        ] as $index => $data) {
+            Reservasi::create([
+                'id_pasien' => $pasien->id_pasien,
+                'id_jadwal' => $jadwal->id_jadwal,
+                'id_layanan' => $layanan->id_layanan,
+                'tanggal_kunjungan' => $tanggal,
+                'nomor_antrean' => $index + 1,
+                'sumber_pendaftaran' => $data['sumber_pendaftaran'],
+                'status' => $data['status'],
+                'jumlah_dilewati' => 0,
+            ]);
+        }
+
+        $this->get(route('jadwal', ['tanggal' => $tanggal]))
+            ->assertOk()
+            ->assertSee('4 dari 5 kuota tersedia')
+            ->assertSee(route('reservasi.buat', ['jadwal' => $jadwal->id_jadwal, 'tanggal' => $tanggal]));
+    }
+
+    public function test_registration_form_limits_nik_to_16_numeric_digits(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('inputmode="numeric"', false)
+            ->assertSee('pattern="[0-9]{16}"', false)
+            ->assertSee('maxlength="16"', false);
+    }
+
+    public function test_registration_rejects_a_nik_that_is_not_exactly_16_digits(): void
+    {
+        foreach (['123456789012345', '12345678901234567'] as $nik) {
+            $this->from(route('register'))
+                ->post(route('register.store'), [...$this->registrationData(), 'nik' => $nik])
+                ->assertRedirect(route('register'))
+                ->assertSessionHasErrors('nik');
+        }
     }
 
     public function test_patient_registration_creates_a_linked_user_and_patient(): void
     {
         $response = $this->post(route('register.store'), $this->registrationData());
 
-        $response->assertRedirect(route('pasien.reservasi-saya'));
+        $response->assertRedirect(route('home'));
         $this->assertDatabaseHas('users', ['username' => 'pasienbaru', 'role' => 'pasien']);
         $this->assertDatabaseHas('pasien', [
             'nama_lengkap' => 'Pasien Baru',
@@ -52,7 +134,7 @@ class AuthenticationTest extends TestCase
 
         $response = $this->post(route('register.store'), $this->registrationData());
 
-        $response->assertRedirect(route('pasien.reservasi-saya'));
+        $response->assertRedirect(route('home'));
         $this->assertDatabaseCount('pasien', 1);
         $this->assertDatabaseHas('pasien', [
             'id_pasien' => $walkIn->id_pasien,
@@ -97,7 +179,7 @@ class AuthenticationTest extends TestCase
 
         foreach ([
             ['username' => 'admin', 'path' => route('admin.dashboard'), 'greeting' => 'Selamat datang, admin'],
-            ['username' => 'pasien', 'path' => route('pasien.reservasi-saya'), 'greeting' => 'Selamat datang, Nama Pasien'],
+            ['username' => 'pasien', 'path' => route('home'), 'greeting' => 'Selamat datang di Klinik Dr. Wayan Budiana'],
             ['username' => 'dokter1', 'path' => route('dokter.jadwal-saya'), 'greeting' => 'Selamat datang, Dokter Satu'],
         ] as $login) {
             $this->post(route('login.store'), ['username' => $login['username'], 'password' => 'password'])
@@ -133,6 +215,46 @@ class AuthenticationTest extends TestCase
             ->assertRedirect(route('dashboard'));
     }
 
+    public function test_patient_is_returned_to_requested_reservation_page_after_login(): void
+    {
+        $user = User::factory()->create(['username' => 'pasien', 'role' => 'pasien']);
+        Pasien::create([
+            'id_user' => $user->id_user,
+            'nama_lengkap' => 'Nama Pasien',
+            'nik' => '1234567890123456',
+            'no_whatsapp' => '0811111111',
+        ]);
+        $tujuan = route('reservasi.buat', ['jadwal' => 12, 'tanggal' => '2026-11-23']);
+
+        $this->get($tujuan)->assertRedirect(route('login'));
+        $this->post(route('login.store'), ['username' => 'pasien', 'password' => 'password'])
+            ->assertRedirect($tujuan);
+        $this->get($tujuan)->assertOk()->assertSee('Halaman ini akan dibuat pada tahap berikutnya.');
+    }
+
+    public function test_patient_registration_returns_to_the_intended_page(): void
+    {
+        $tujuan = route('reservasi.buat', ['jadwal' => 8, 'tanggal' => '2026-11-23']);
+
+        $this->withSession(['url.intended' => $tujuan])
+            ->post(route('register.store'), $this->registrationData())
+            ->assertRedirect($tujuan);
+    }
+
+    public function test_admin_and_doctor_login_ignore_a_patient_destination(): void
+    {
+        foreach ([
+            ['username' => 'admin', 'role' => 'admin', 'tujuan' => route('admin.dashboard')],
+            ['username' => 'dokter1', 'role' => 'dokter', 'tujuan' => route('dokter.jadwal-saya')],
+        ] as $login) {
+            User::factory()->create(['username' => $login['username'], 'role' => $login['role']]);
+            $this->withSession(['url.intended' => route('reservasi.buat', ['jadwal' => 3, 'tanggal' => '2026-11-23'])])
+                ->post(route('login.store'), ['username' => $login['username'], 'password' => 'password'])
+                ->assertRedirect($login['tujuan']);
+            $this->post(route('logout'));
+        }
+    }
+
     public function test_login_attempts_are_rate_limited(): void
     {
         User::factory()->create(['username' => 'akunada']);
@@ -145,14 +267,18 @@ class AuthenticationTest extends TestCase
             ->assertSessionHasErrors(['username' => 'Username atau kata sandi salah']);
     }
 
-    public function test_user_with_the_wrong_role_receives_a_friendly_forbidden_page(): void
+    public function test_admin_and_doctor_receive_forbidden_on_patient_pages(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
+        foreach (['admin', 'dokter'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
 
-        $this->actingAs($admin)
-            ->get(route('pasien.reservasi-saya'))
-            ->assertForbidden()
-            ->assertSee('Anda tidak memiliki izin untuk membuka halaman ini.');
+            foreach (['reservasi.buat', 'reservasi.saya', 'reservasi.riwayat'] as $routeName) {
+                $this->actingAs($user)
+                    ->get(route($routeName))
+                    ->assertForbidden()
+                    ->assertSee('Anda tidak memiliki izin untuk membuka halaman ini.');
+            }
+        }
     }
 
     public function test_logout_ends_the_authenticated_session(): void
@@ -161,7 +287,7 @@ class AuthenticationTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('logout'))
-            ->assertRedirect(route('login'));
+            ->assertRedirect(route('home'));
 
         $this->assertGuest();
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));

@@ -6,7 +6,7 @@
         <form method="POST" action="{{ route('register.store') }}" class="mt-6 space-y-4">
             @csrf
             <x-input name="nama_lengkap" label="Nama lengkap" maxlength="100" autocomplete="name" required />
-            <x-input name="nik" label="NIK" inputmode="numeric" pattern="[0-9]{16}" minlength="16" maxlength="16" autocomplete="off" required />
+            <x-input name="nik" label="NIK" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" autocomplete="off" required />
             <x-input name="no_whatsapp" label="Nomor WhatsApp" inputmode="tel" pattern="\+?[0-9]+" maxlength="20" autocomplete="tel" required />
             <x-input name="username" label="Username" pattern="[A-Za-z0-9_]+" maxlength="50" autocomplete="username" required />
             <x-input name="password" label="Kata sandi" type="password" minlength="8" autocomplete="new-password" required />
