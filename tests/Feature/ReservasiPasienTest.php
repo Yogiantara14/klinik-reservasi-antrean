@@ -338,6 +338,34 @@ class ReservasiPasienTest extends TestCase
             ->assertSee('max="'.today()->addDays(config('antrean.jendela_hari'))->toDateString().'"', false);
     }
 
+    public function test_concurrent_requests_on_the_last_quota_allow_only_one_reservation(): void
+    {
+        $layanan = $this->createLayanan();
+        $tanggal = today()->addDay()->toDateString();
+        $jadwal = $this->createJadwal($layanan, $tanggal, '07:00:00', '10:00:00', quota: 1);
+        $pasienPertama = $this->createPasien('serentak-a');
+        $pasienKedua = $this->createPasien('serentak-b');
+
+        $this->book($pasienPertama['user'], $jadwal, $tanggal, '07:00:00')
+            ->assertRedirect(route('reservasi.saya'));
+
+        $this->from(route('reservasi.buat'))
+            ->actingAs($pasienKedua['user'])
+            ->post(route('reservasi.simpan'), [
+                'id_jadwal' => $jadwal->id_jadwal,
+                'tanggal' => $tanggal,
+                'jam_kunjungan' => '07:00:00',
+            ])
+            ->assertSessionHasErrors('jam_kunjungan');
+
+        $this->assertSame(1, Reservasi::query()
+            ->where('id_jadwal', $jadwal->id_jadwal)
+            ->whereDate('tanggal_kunjungan', $tanggal)
+            ->where('sumber_pendaftaran', 'online')
+            ->where('status', '!=', 'dibatalkan')
+            ->count());
+    }
+
     public function test_history_is_paginated_to_ten_reservations(): void
     {
         $layanan = $this->createLayanan();

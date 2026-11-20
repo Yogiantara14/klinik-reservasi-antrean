@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JadwalPraktik;
+use App\Models\Reservasi;
 use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,51 @@ class HomeController extends Controller
 
     public function adminDashboard(): View
     {
-        return view('pages.dashboard', ['role' => 'admin', 'title' => 'Dashboard']);
+        $tanggal = Carbon::now('Asia/Makassar')->toDateString();
+        $daftarReservasi = Reservasi::query()
+            ->whereDate('tanggal_kunjungan', $tanggal)
+            ->get();
+
+        $totalPendaftaran = $daftarReservasi->where('status', '!=', 'dibatalkan')->count();
+        $statistik = [
+            'total' => $totalPendaftaran,
+            'menunggu' => $daftarReservasi->where('status', 'menunggu')->count(),
+            'sedang_dilayani' => $daftarReservasi->where('status', 'sedang_dilayani')->count(),
+            'selesai' => $daftarReservasi->where('status', 'selesai')->count(),
+        ];
+
+        $antreanHariIni = Reservasi::query()
+            ->with(['pasien', 'layanan'])
+            ->whereDate('tanggal_kunjungan', $tanggal)
+            ->antreanAktif()
+            ->urutanPanggil()
+            ->limit(10)
+            ->get();
+
+        $hariPraktik = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::now('Asia/Makassar')->dayOfWeekIso - 1];
+        $jadwalHariIni = app(SlotJadwal::class);
+        $kuotaPerJadwal = JadwalPraktik::query()
+            ->with(['dokter', 'layanan'])
+            ->where('hari_praktik', $hariPraktik)
+            ->orderBy('id_layanan')
+            ->orderBy('jam_mulai')
+            ->get()
+            ->map(function (JadwalPraktik $jadwal) use ($tanggal, $jadwalHariIni): array {
+                $slot = $jadwalHariIni->untukTanggal($jadwal, $tanggal);
+                $terpakai = collect($slot)->sum(fn (array $item): int => $jadwal->kuota_per_slot - $item['kuota_tersisa']);
+
+                return [
+                    'jadwal' => $jadwal,
+                    'slot' => $slot,
+                    'terpakai' => $terpakai,
+                    'kapasitas' => $jadwal->kuota_per_slot * count($slot),
+                ];
+            });
+
+        return view('pages.dashboard', compact('statistik', 'antreanHariIni', 'kuotaPerJadwal', 'tanggal') + [
+            'role' => 'admin',
+            'title' => 'Dashboard',
+        ]);
     }
 
     public function jadwalSaya(): View

@@ -11,6 +11,7 @@ use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
@@ -140,10 +141,11 @@ class ReservasiController extends Controller
         $data = $request->validate([
             'halaman' => ['nullable', 'in:riwayat,reservasi.saya'],
         ]);
-        $updated = Reservasi::query()
+        $updated = DB::transaction(fn (): int => (int) Reservasi::query()
             ->whereKey($reservasi->getKey())
             ->where('status', 'menunggu')
-            ->update(['status' => 'dibatalkan']);
+            ->lockForUpdate()
+            ->update(['status' => 'dibatalkan']));
 
         abort_unless($updated === 1, 403);
 

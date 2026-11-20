@@ -1,58 +1,69 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Reservasi dan Antrean Klinik Dr. Wayan Budiana
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web Laravel untuk reservasi layanan, pendaftaran walk-in, pengelolaan antrean gabungan, dan portal dokter pada Klinik Dr. Wayan Budiana, M.Kes di Ubud, Gianyar, Bali.
 
-## About Laravel
+## Kebutuhan
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 atau yang didukung Laravel
+- Composer
+- Node.js dan npm
+- MariaDB/MySQL
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalasi
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. Kloning repositori:
+   ```bash
+   git clone <url-repositori>
+   cd klinik-reservasi-antrean
+   ```
+2. Pasang dependensi PHP:
+   ```bash
+   composer install
+   ```
+3. Pasang dependensi aset:
+   ```bash
+   npm install
+   ```
+4. Buat berkas lingkungan:
+   ```bash
+   cp .env.example .env
+   ```
+5. Isi `DB_*` pada `.env` sesuai basis data MariaDB/MySQL, lalu:
+   ```bash
+   php artisan key:generate
+   php artisan migrate --seed
+   npm run build
+   php artisan serve
+   ```
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Untuk membuat ulang seluruh basis data beserta data awal:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan migrate:fresh --seed
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Akun awal
 
-## Contributing
+| Peran | Username | Kata Sandi Sementara |
+|---|---|---|
+| Admin | `admin` | `GantiSementara123!` |
+| Dokter | `dokter1` | `GantiSementara123!` |
+| Dokter | `dokter2` | `GantiSementara123!` |
+| Dokter | `dokter3` | `GantiSementara123!` |
+| Dokter | `dokter4` | `GantiSementara123!` |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**WAJIB mengganti semua kata sandi sementara sebelum aplikasi dipakai sungguhan.** Jangan menggunakan kata sandi ini pada lingkungan produksi.
 
-## Code of Conduct
+## Peran pengguna
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- **Pasien:** melihat layanan dan jadwal, membuat reservasi, melihat riwayat, serta membatalkan reservasi miliknya yang berstatus Menunggu.
+- **Admin:** mengelola data master, akun admin/dokter, walk-in, reservasi, dan antrean.
+- **Dokter:** melihat jadwal sendiri dan daftar pasien pada jadwal yang dipilih secara hanya-baca.
 
-## Security Vulnerabilities
+## Pengujian
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test
+./vendor/bin/pint
+npm run build
+```

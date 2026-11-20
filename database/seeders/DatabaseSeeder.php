@@ -7,6 +7,7 @@ use App\Models\JadwalPraktik;
 use App\Models\Layanan;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,15 +16,16 @@ class DatabaseSeeder extends Seeder
         $layanan = [];
 
         foreach (['Umum', 'Spesialis Gigi', 'Spesialis Mata', 'Spesialis Kulit'] as $namaLayanan) {
-            $layanan[$namaLayanan] = Layanan::create(['nama_layanan' => $namaLayanan]);
+            $layanan[$namaLayanan] = Layanan::query()->updateOrCreate(['nama_layanan' => $namaLayanan]);
         }
 
         // Kata sandi berikut hanya untuk akun awal dan harus diganti sebelum digunakan.
         $kataSandiSementara = 'GantiSementara123!';
 
-        User::create([
+        User::query()->updateOrCreate([
             'username' => 'admin',
-            'password_hash' => $kataSandiSementara,
+        ], [
+            'password_hash' => Hash::make($kataSandiSementara),
             'role' => 'admin',
         ]);
 
@@ -37,14 +39,16 @@ class DatabaseSeeder extends Seeder
         $dokterPerLayanan = [];
 
         foreach ($dataDokter as $data) {
-            $akun = User::create([
+            $akun = User::query()->updateOrCreate([
                 'username' => $data['username'],
-                'password_hash' => $kataSandiSementara,
+            ], [
+                'password_hash' => Hash::make($kataSandiSementara),
                 'role' => 'dokter',
             ]);
 
-            $dokterPerLayanan[$data['layanan']] = Dokter::create([
+            $dokterPerLayanan[$data['layanan']] = Dokter::query()->updateOrCreate([
                 'id_user' => $akun->id_user,
+            ], [
                 'nama_dokter' => $data['nama'],
                 'spesialisasi' => $data['spesialisasi'],
             ]);
@@ -62,20 +66,22 @@ class DatabaseSeeder extends Seeder
 
         // Kuota ini hanya contoh dan harus disesuaikan dengan kapasitas klinik.
         foreach ($hari as $namaHari) {
-            JadwalPraktik::create([
+            JadwalPraktik::query()->updateOrCreate([
                 'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
                 'id_layanan' => $layanan['Umum']->id_layanan,
                 'hari_praktik' => $namaHari,
                 'jam_mulai' => '07:00:00',
                 'jam_selesai' => '10:00:00',
+            ], [
                 'kuota_per_slot' => 3,
             ]);
-            JadwalPraktik::create([
+            JadwalPraktik::query()->updateOrCreate([
                 'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
                 'id_layanan' => $layanan['Umum']->id_layanan,
                 'hari_praktik' => $namaHari,
                 'jam_mulai' => '16:00:00',
                 'jam_selesai' => '21:00:00',
+            ], [
                 'kuota_per_slot' => 3,
             ]);
         }
@@ -86,12 +92,13 @@ class DatabaseSeeder extends Seeder
             'Spesialis Kulit' => ['senin', 'rabu', 'jumat'],
         ] as $namaLayanan => $hariPraktik) {
             foreach ($hariPraktik as $namaHari) {
-                JadwalPraktik::create([
+                JadwalPraktik::query()->updateOrCreate([
                     'id_dokter' => $dokterPerLayanan[$namaLayanan]->id_dokter,
                     'id_layanan' => $layanan[$namaLayanan]->id_layanan,
                     'hari_praktik' => $namaHari,
                     'jam_mulai' => '18:00:00',
                     'jam_selesai' => '20:00:00',
+                ], [
                     'kuota_per_slot' => 2,
                 ]);
             }

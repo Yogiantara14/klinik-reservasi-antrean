@@ -48,9 +48,13 @@ class CreateWalkIn
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
                 return DB::transaction(function () use ($pasien, $jadwal, $hariIni, $jamWalkIn): Reservasi {
+                    $jadwalTerkunci = JadwalPraktik::query()
+                        ->whereKey($jadwal->id_jadwal)
+                        ->lockForUpdate()
+                        ->firstOrFail();
                     $sudahTerdaftar = Reservasi::query()
                         ->where('id_pasien', $pasien->id_pasien)
-                        ->where('id_jadwal', $jadwal->id_jadwal)
+                        ->where('id_jadwal', $jadwalTerkunci->id_jadwal)
                         ->whereDate('tanggal_kunjungan', $hariIni)
                         ->where('status', '!=', 'dibatalkan')
                         ->exists();

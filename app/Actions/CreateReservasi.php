@@ -43,7 +43,6 @@ class CreateReservasi
             ]);
         }
 
-        $jadwal = JadwalPraktik::query()->findOrFail($idJadwal);
         $tanggalKunjungan = Carbon::createFromFormat('!Y-m-d', $tanggal, config('app.timezone'));
         $hariPraktik = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][$tanggalKunjungan->dayOfWeekIso - 1];
         $hariIni = today();
@@ -54,6 +53,7 @@ class CreateReservasi
             ]);
         }
 
+        $jadwal = JadwalPraktik::query()->findOrFail($idJadwal);
         if ($hariPraktik !== $jadwal->hari_praktik) {
             throw ValidationException::withMessages([
                 'tanggal' => 'Tanggal yang dipilih bukan hari praktik jadwal tersebut.',
@@ -73,9 +73,13 @@ class CreateReservasi
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
                 return DB::transaction(function () use ($pasien, $jadwal, $tanggal, $jamKunjungan): Reservasi {
+                    $jadwalTerkunci = JadwalPraktik::query()
+                        ->whereKey($jadwal->id_jadwal)
+                        ->lockForUpdate()
+                        ->firstOrFail();
                     $jamNormal = $this->slotJadwal->normalisasiJam($jamKunjungan);
 
-                    if ($jamNormal === null || ! $this->slotJadwal->jamValid($jadwal, $jamNormal)) {
+                    if ($jamNormal === null || ! $this->slotJadwal->jamValid($jadwalTerkunci, $jamNormal)) {
                         throw ValidationException::withMessages([
                             'jam_kunjungan' => 'Jam kunjungan yang dipilih bukan slot yang valid untuk jadwal tersebut.',
                         ]);
@@ -87,7 +91,7 @@ class CreateReservasi
                         ]);
                     }
 
-                    if ($this->slotJadwal->kuotaTersisa($jadwal, $tanggal, $jamNormal) <= 0) {
+                    if ($this->slotJadwal->kuotaTersisa($jadwalTerkunci, $tanggal, $jamNormal) <= 0) {
                         throw ValidationException::withMessages([
                             'jam_kunjungan' => 'Slot '.$this->slotJadwal->labelJam($jamNormal).' sudah penuh, silakan pilih slot lain.',
                         ]);
@@ -95,7 +99,7 @@ class CreateReservasi
 
                     $sudahTerdaftar = Reservasi::query()
                         ->where('id_pasien', $pasien->id_pasien)
-                        ->where('id_jadwal', $jadwal->id_jadwal)
+                        ->where('id_jadwal', $jadwalTerkunci->id_jadwal)
                         ->whereDate('tanggal_kunjungan', $tanggal)
                         ->where('status', '!=', 'dibatalkan')
                         ->exists();
