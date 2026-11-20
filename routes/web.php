@@ -3,12 +3,14 @@
 use App\Http\Controllers\Admin\AkunAdminController;
 use App\Http\Controllers\Admin\AntreanController;
 use App\Http\Controllers\Admin\DokterController;
+use App\Http\Controllers\Admin\InformasiReservasiController;
 use App\Http\Controllers\Admin\JadwalPraktikController;
 use App\Http\Controllers\Admin\LayananController;
 use App\Http\Controllers\Admin\PasienController;
 use App\Http\Controllers\Admin\WalkInController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Dokter\PortalController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Patient\ReservasiController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/walk-in', [WalkInController::class, 'index'])->name('walk-in.index');
         Route::post('/walk-in', [WalkInController::class, 'store'])->name('walk-in.store');
         Route::get('/antrean', [AntreanController::class, 'index'])->name('antrean.index');
+        Route::get('/informasi-reservasi', [InformasiReservasiController::class, 'index'])->name('informasi-reservasi.index');
+        Route::get('/informasi-reservasi/{reservasi}', [InformasiReservasiController::class, 'show'])->name('informasi-reservasi.show');
         Route::post('/antrean/panggil-berikutnya', [AntreanController::class, 'panggilBerikutnya'])->name('antrean.panggil-berikutnya');
         Route::post('/antrean/hadir', [AntreanController::class, 'hadir'])->name('antrean.hadir');
         Route::post('/antrean/tunda', [AntreanController::class, 'tunda'])->name('antrean.tunda');
@@ -56,6 +60,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('dokter')->name('dokter.')->middleware('role:dokter')->group(function () {
-        Route::get('/jadwal-saya', [HomeController::class, 'jadwalSaya'])->name('jadwal-saya');
+        Route::get('/jadwal-saya', [PortalController::class, 'jadwalSaya'])->name('jadwal-saya');
+        Route::get('/daftar-pasien', [PortalController::class, 'daftarPasien'])->name('daftar-pasien');
     });
 });

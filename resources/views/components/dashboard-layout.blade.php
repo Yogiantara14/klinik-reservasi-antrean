@@ -7,7 +7,7 @@
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
             ['label' => 'Kelola Antrean', 'route' => 'admin.antrean.index', 'active' => 'admin.antrean.*'],
             ['label' => 'Pendaftaran Walk-in', 'route' => 'admin.walk-in.index', 'active' => 'admin.walk-in.*'],
-            ['label' => 'Informasi Reservasi'],
+            ['label' => 'Informasi Reservasi', 'route' => 'admin.informasi-reservasi.index', 'active' => 'admin.informasi-reservasi.*'],
             ['label' => 'Data Pasien', 'route' => 'admin.pasien.index', 'active' => 'admin.pasien.*'],
             ['label' => 'Data Dokter', 'route' => 'admin.dokter.index', 'active' => 'admin.dokter.*'],
             ['label' => 'Data Layanan', 'route' => 'admin.layanan.index', 'active' => 'admin.layanan.*'],
@@ -16,7 +16,7 @@
         ],
         'dokter' => [
             ['label' => 'Jadwal Saya', 'route' => 'dokter.jadwal-saya', 'active' => 'dokter.jadwal-saya'],
-            ['label' => 'Daftar Pasien'],
+            ['label' => 'Daftar Pasien', 'route' => 'dokter.daftar-pasien', 'active' => 'dokter.daftar-pasien'],
         ],
     };
 @endphp

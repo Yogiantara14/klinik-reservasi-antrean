@@ -187,7 +187,7 @@ class AuthenticationTest extends TestCase
         foreach ([
             ['username' => 'admin', 'path' => route('admin.dashboard'), 'greeting' => 'Selamat datang, admin'],
             ['username' => 'pasien', 'path' => route('home'), 'greeting' => 'Selamat datang di Klinik Dr. Wayan Budiana'],
-            ['username' => 'dokter1', 'path' => route('dokter.jadwal-saya'), 'greeting' => 'Selamat datang, Dokter Satu'],
+            ['username' => 'dokter1', 'path' => route('dokter.jadwal-saya'), 'greeting' => 'Jadwal Saya'],
         ] as $login) {
             $this->post(route('login.store'), ['username' => $login['username'], 'password' => 'password'])
                 ->assertRedirect($login['path']);
