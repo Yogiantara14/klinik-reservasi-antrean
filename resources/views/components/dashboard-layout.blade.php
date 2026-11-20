@@ -5,7 +5,7 @@
     $menus = match ($role) {
         'admin' => [
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
-            ['label' => 'Kelola Antrean'],
+            ['label' => 'Kelola Antrean', 'route' => 'admin.antrean.index', 'active' => 'admin.antrean.*'],
             ['label' => 'Pendaftaran Walk-in', 'route' => 'admin.walk-in.index', 'active' => 'admin.walk-in.*'],
             ['label' => 'Informasi Reservasi'],
             ['label' => 'Data Pasien', 'route' => 'admin.pasien.index', 'active' => 'admin.pasien.*'],

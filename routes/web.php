@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AkunAdminController;
+use App\Http\Controllers\Admin\AntreanController;
 use App\Http\Controllers\Admin\DokterController;
 use App\Http\Controllers\Admin\JadwalPraktikController;
 use App\Http\Controllers\Admin\LayananController;
@@ -39,6 +40,11 @@ Route::middleware('auth')->group(function () {
             ->parameters(['jadwal-praktik' => 'jadwal']);
         Route::get('/walk-in', [WalkInController::class, 'index'])->name('walk-in.index');
         Route::post('/walk-in', [WalkInController::class, 'store'])->name('walk-in.store');
+        Route::get('/antrean', [AntreanController::class, 'index'])->name('antrean.index');
+        Route::post('/antrean/panggil-berikutnya', [AntreanController::class, 'panggilBerikutnya'])->name('antrean.panggil-berikutnya');
+        Route::post('/antrean/hadir', [AntreanController::class, 'hadir'])->name('antrean.hadir');
+        Route::post('/antrean/tunda', [AntreanController::class, 'tunda'])->name('antrean.tunda');
+        Route::post('/antrean/selesai-dilayani', [AntreanController::class, 'selesaiDilayani'])->name('antrean.selesai-dilayani');
     });
 
     Route::middleware('role:pasien')->group(function () {
