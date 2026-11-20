@@ -12,6 +12,7 @@ return new class extends Migration
             $table->increments('id_dokter');
             $table->unsignedInteger('id_user')->unique();
             $table->string('nama_dokter', 100);
+            $table->string('spesialisasi', 50);
 
             $table->foreign('id_user')
                 ->references('id_user')

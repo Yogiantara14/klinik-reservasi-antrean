@@ -197,6 +197,7 @@ class AdminMasterDataTest extends TestCase
         return Dokter::create([
             'id_user' => $user->id_user,
             'nama_dokter' => $nama,
+            'spesialisasi' => 'Umum',
         ]);
     }
 

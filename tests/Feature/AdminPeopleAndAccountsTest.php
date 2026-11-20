@@ -104,6 +104,7 @@ class AdminPeopleAndAccountsTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.dokter.store'), [
                 'nama_dokter' => 'Dokter Baru',
+                'spesialisasi' => 'Spesialis Mata',
                 'username' => 'dokter_baru',
                 'password' => 'rahasia123',
                 'password_confirmation' => 'rahasia123',
@@ -112,10 +113,48 @@ class AdminPeopleAndAccountsTest extends TestCase
 
         $dokter = Dokter::query()->with('user')->firstOrFail();
         $this->assertSame('Dokter Baru', $dokter->nama_dokter);
+        $this->assertSame('Spesialis Mata', $dokter->spesialisasi);
         $this->assertSame('dokter_baru', $dokter->user->username);
         $this->assertSame('dokter', $dokter->user->role);
         $this->assertTrue(Hash::check('rahasia123', $dokter->user->password_hash));
         $this->assertArrayNotHasKey('password_hash', $dokter->user->toArray());
+
+        $this->put(route('admin.dokter.update', $dokter), [
+            'nama_dokter' => 'Dokter Diperbarui',
+            'spesialisasi' => 'Umum',
+            'username' => 'dokter_baru',
+        ])->assertRedirect(route('admin.dokter.index'));
+
+        $this->assertDatabaseHas('dokter', [
+            'id_dokter' => $dokter->id_dokter,
+            'nama_dokter' => 'Dokter Diperbarui',
+            'spesialisasi' => 'Umum',
+        ]);
+    }
+
+    public function test_doctor_specialization_is_required_and_limited_to_fifty_characters(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $data = [
+            'nama_dokter' => 'Dokter Baru',
+            'username' => 'dokter_baru',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ];
+
+        $this->actingAs($admin)
+            ->from(route('admin.dokter.create'))
+            ->post(route('admin.dokter.store'), $data)
+            ->assertRedirect(route('admin.dokter.create'))
+            ->assertSessionHasErrors(['spesialisasi' => 'Spesialisasi wajib diisi.']);
+
+        $this->from(route('admin.dokter.create'))
+            ->post(route('admin.dokter.store'), [
+                ...$data,
+                'spesialisasi' => str_repeat('a', 51),
+            ])
+            ->assertRedirect(route('admin.dokter.create'))
+            ->assertSessionHasErrors(['spesialisasi' => 'Spesialisasi paling banyak 50 karakter.']);
     }
 
     public function test_duplicate_username_is_rejected_when_creating_a_doctor(): void
@@ -127,6 +166,7 @@ class AdminPeopleAndAccountsTest extends TestCase
             ->from(route('admin.dokter.create'))
             ->post(route('admin.dokter.store'), [
                 'nama_dokter' => 'Dokter Duplikat',
+                'spesialisasi' => 'Umum',
                 'username' => 'sudah_ada',
                 'password' => 'rahasia123',
                 'password_confirmation' => 'rahasia123',
@@ -242,6 +282,11 @@ class AdminPeopleAndAccountsTest extends TestCase
             ->get(route('admin.dokter.index'))
             ->assertOk()
             ->assertSee('Data Dokter')
+            ->assertSee('Nama Dokter')
+            ->assertSee('Spesialisasi')
+            ->assertSee('Username Akun')
+            ->assertSee('Jadwal Praktik')
+            ->assertSee('Belum ada jadwal')
             ->assertSee($dokter->user->username);
         $this->get(route('admin.dokter.create'))->assertOk()->assertSee('Tambah dokter dan akun');
         $this->get(route('admin.dokter.edit', $dokter))->assertOk()->assertSee('Ubah data dokter');
@@ -270,6 +315,60 @@ class AdminPeopleAndAccountsTest extends TestCase
         return Dokter::create([
             'id_user' => $user->id_user,
             'nama_dokter' => $nama,
+            'spesialisasi' => 'Umum',
+        ]);
+    }
+
+    public function test_practice_schedule_summary_groups_days_and_sessions(): void
+    {
+        $layanan = Layanan::create(['nama_layanan' => 'Layanan Ringkasan']);
+        $dokterSetiapHari = $this->createDokter('Dokter Setiap Hari');
+        $dokterHariKerja = $this->createDokter('Dokter Hari Kerja');
+        $dokterTigaHari = $this->createDokter('Dokter Tiga Hari');
+        $dokterTanpaJadwal = $this->createDokter('Dokter Tanpa Jadwal');
+
+        foreach (['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'] as $hari) {
+            $this->createJadwalRingkasan($dokterSetiapHari, $layanan, $hari, '07:00', '10:00');
+            $this->createJadwalRingkasan($dokterSetiapHari, $layanan, $hari, '16:00', '21:00');
+        }
+
+        foreach (['senin', 'selasa', 'rabu', 'kamis', 'jumat'] as $hari) {
+            $this->createJadwalRingkasan($dokterHariKerja, $layanan, $hari, '18:00', '20:00');
+        }
+
+        foreach (['senin', 'rabu', 'jumat'] as $hari) {
+            $this->createJadwalRingkasan($dokterTigaHari, $layanan, $hari, '18:00', '20:00');
+        }
+
+        $this->assertSame(
+            ['Setiap hari: 07.00–10.00 dan 16.00–21.00 WITA'],
+            $dokterSetiapHari->ringkasanJadwalPraktik()
+        );
+        $this->assertSame(
+            ['Senin–Jumat: 18.00–20.00 WITA'],
+            $dokterHariKerja->ringkasanJadwalPraktik()
+        );
+        $this->assertSame(
+            ['Senin, Rabu, Jumat: 18.00–20.00 WITA'],
+            $dokterTigaHari->ringkasanJadwalPraktik()
+        );
+        $this->assertSame([], $dokterTanpaJadwal->ringkasanJadwalPraktik());
+    }
+
+    private function createJadwalRingkasan(
+        Dokter $dokter,
+        Layanan $layanan,
+        string $hari,
+        string $mulai,
+        string $selesai
+    ): JadwalPraktik {
+        return JadwalPraktik::create([
+            'id_dokter' => $dokter->id_dokter,
+            'id_layanan' => $layanan->id_layanan,
+            'hari_praktik' => $hari,
+            'jam_mulai' => $mulai,
+            'jam_selesai' => $selesai,
+            'kuota_harian' => 10,
         ]);
     }
 }

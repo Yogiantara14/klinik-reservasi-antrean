@@ -28,10 +28,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $dataDokter = [
-            ['username' => 'dokter1', 'nama' => 'Dokter Umum', 'layanan' => 'Umum'],
-            ['username' => 'dokter2', 'nama' => 'Dokter Spesialis Gigi', 'layanan' => 'Spesialis Gigi'],
-            ['username' => 'dokter3', 'nama' => 'Dokter Spesialis Mata', 'layanan' => 'Spesialis Mata'],
-            ['username' => 'dokter4', 'nama' => 'Dokter Spesialis Kulit', 'layanan' => 'Spesialis Kulit'],
+            ['username' => 'dokter1', 'nama' => 'Dokter Umum', 'spesialisasi' => 'Umum', 'layanan' => 'Umum'],
+            ['username' => 'dokter2', 'nama' => 'Dokter Spesialis Gigi', 'spesialisasi' => 'Spesialis Gigi', 'layanan' => 'Spesialis Gigi'],
+            ['username' => 'dokter3', 'nama' => 'Dokter Spesialis Mata', 'spesialisasi' => 'Spesialis Mata', 'layanan' => 'Spesialis Mata'],
+            ['username' => 'dokter4', 'nama' => 'Dokter Spesialis Kulit', 'spesialisasi' => 'Spesialis Kulit', 'layanan' => 'Spesialis Kulit'],
         ];
 
         $dokterPerLayanan = [];
@@ -46,6 +46,7 @@ class DatabaseSeeder extends Seeder
             $dokterPerLayanan[$data['layanan']] = Dokter::create([
                 'id_user' => $akun->id_user,
                 'nama_dokter' => $data['nama'],
+                'spesialisasi' => $data['spesialisasi'],
             ]);
         }
 

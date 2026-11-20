@@ -14,17 +14,25 @@
             <x-data-table :items="$dokter">
                 <x-slot:head>
                     <tr>
-                        <th scope="col" class="px-4 py-3">Nama dokter</th>
-                        <th scope="col" class="px-4 py-3">Username akun</th>
-                        <th scope="col" class="px-4 py-3">Jadwal praktik</th>
+                        <th scope="col" class="px-4 py-3">Nama Dokter</th>
+                        <th scope="col" class="px-4 py-3">Spesialisasi</th>
+                        <th scope="col" class="px-4 py-3">Username Akun</th>
+                        <th scope="col" class="px-4 py-3">Jadwal Praktik</th>
                         <th scope="col" class="px-4 py-3 text-right">Aksi</th>
                     </tr>
                 </x-slot:head>
                 @foreach ($dokter as $item)
                     <tr class="hover:bg-primary-50">
                         <td class="px-4 py-3 font-medium">{{ $item->nama_dokter }}</td>
+                        <td class="px-4 py-3">{{ $item->spesialisasi }}</td>
                         <td class="px-4 py-3">{{ $item->user->username }}</td>
-                        <td class="px-4 py-3">{{ $item->jadwal_praktik_count }}</td>
+                        <td class="px-4 py-3">
+                            @forelse ($item->ringkasanJadwalPraktik() as $ringkasan)
+                                <p class="text-xs">{{ $ringkasan }}</p>
+                            @empty
+                                <span class="text-sm text-slate-600">Belum ada jadwal</span>
+                            @endforelse
+                        </td>
                         <td class="px-4 py-3">
                             <div class="flex justify-end gap-2">
                                 <a href="{{ route('admin.dokter.edit', $item) }}" class="inline-flex min-h-10 items-center rounded-[10px] border border-primary-600 px-3 text-sm font-semibold text-primary-600 hover:bg-primary-50">Ubah</a>

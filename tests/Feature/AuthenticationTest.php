@@ -44,6 +44,7 @@ class AuthenticationTest extends TestCase
         $dokter = Dokter::create([
             'id_user' => $userDokter->id_user,
             'nama_dokter' => 'Dokter Uji',
+            'spesialisasi' => 'Umum',
         ]);
         $tanggal = today()->toDateString();
         $hari = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::parse($tanggal)->dayOfWeekIso - 1];
@@ -175,7 +176,11 @@ class AuthenticationTest extends TestCase
             'no_whatsapp' => '0811111111',
         ]);
         $doctor = User::factory()->create(['username' => 'dokter1', 'role' => 'dokter']);
-        Dokter::create(['id_user' => $doctor->id_user, 'nama_dokter' => 'Dokter Satu']);
+        Dokter::create([
+            'id_user' => $doctor->id_user,
+            'nama_dokter' => 'Dokter Satu',
+            'spesialisasi' => 'Umum',
+        ]);
 
         foreach ([
             ['username' => 'admin', 'path' => route('admin.dashboard'), 'greeting' => 'Selamat datang, admin'],

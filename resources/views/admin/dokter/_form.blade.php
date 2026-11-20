@@ -4,6 +4,7 @@
         @method($method)
     @endif
     <x-input name="nama_dokter" label="Nama dokter" :value="$dokter?->nama_dokter" maxlength="100" required />
+    <x-input name="spesialisasi" label="Spesialisasi" :value="$dokter?->spesialisasi" maxlength="50" required />
     <x-input name="username" label="Username" :value="$dokter?->user?->username" maxlength="50" autocomplete="username" required />
     <x-input name="password" label="{{ $dokter ? 'Kata sandi baru (opsional)' : 'Kata sandi' }}" type="password" autocomplete="new-password" :required="! $dokter" />
     <x-input name="password_confirmation" label="Konfirmasi kata sandi" type="password" autocomplete="new-password" :required="! $dokter" />

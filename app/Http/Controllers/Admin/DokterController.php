@@ -16,8 +16,7 @@ class DokterController extends Controller
     public function index(): View
     {
         $dokter = Dokter::query()
-            ->with('user')
-            ->withCount('jadwalPraktik')
+            ->with(['user', 'jadwalPraktik'])
             ->orderBy('nama_dokter')
             ->paginate(10);
 
@@ -43,6 +42,7 @@ class DokterController extends Controller
             Dokter::create([
                 'id_user' => $user->id_user,
                 'nama_dokter' => $data['nama_dokter'],
+                'spesialisasi' => $data['spesialisasi'],
             ]);
         });
 
@@ -61,7 +61,10 @@ class DokterController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $dokter): void {
-            $dokter->update(['nama_dokter' => $data['nama_dokter']]);
+            $dokter->update([
+                'nama_dokter' => $data['nama_dokter'],
+                'spesialisasi' => $data['spesialisasi'],
+            ]);
             $dokter->user->update(['username' => $data['username']]);
 
             if (filled($data['password'] ?? null)) {

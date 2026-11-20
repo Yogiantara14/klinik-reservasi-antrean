@@ -24,6 +24,7 @@ class SaveDokterRequest extends FormRequest
 
         return [
             'nama_dokter' => ['required', 'string', 'max:100'],
+            'spesialisasi' => ['required', 'string', 'max:50'],
             'username' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9_]+$/', $uniqueUsername],
             'password' => [$dokter instanceof Dokter ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
         ];
@@ -35,6 +36,9 @@ class SaveDokterRequest extends FormRequest
             'nama_dokter.required' => 'Nama dokter wajib diisi.',
             'nama_dokter.string' => 'Nama dokter harus berupa teks.',
             'nama_dokter.max' => 'Nama dokter paling banyak 100 karakter.',
+            'spesialisasi.required' => 'Spesialisasi wajib diisi.',
+            'spesialisasi.string' => 'Spesialisasi harus berupa teks.',
+            'spesialisasi.max' => 'Spesialisasi paling banyak 50 karakter.',
             'username.required' => 'Username wajib diisi.',
             'username.string' => 'Username harus berupa teks.',
             'username.max' => 'Username paling banyak 50 karakter.',
