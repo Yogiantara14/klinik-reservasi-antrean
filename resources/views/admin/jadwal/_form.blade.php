@@ -50,7 +50,7 @@
         </div>
         <x-input name="jam_mulai" label="Jam mulai" type="time" :value="$jadwal ? substr($jadwal->jam_mulai, 0, 5) : null" data-slot-mulai required />
         <x-input name="jam_selesai" label="Jam selesai" type="time" :value="$jadwal ? substr($jadwal->jam_selesai, 0, 5) : null" data-slot-selesai required />
-        <x-input name="kuota_per_slot" label="Kuota per slot" type="number" min="0" step="1" :value="$jadwal?->kuota_per_slot" required />
+        <x-input name="kuota_per_slot" label="Kuota per slot" type="number" min="0" step="1" :value="$jadwal?->kuota_per_slot ?? 1" required />
     </div>
     <p class="text-sm text-slate-600">Kuota berlaku untuk setiap slot reservasi online. Walk-in tidak dibatasi kuota.</p>
     <div class="flex gap-2">

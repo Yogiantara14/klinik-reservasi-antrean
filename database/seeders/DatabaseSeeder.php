@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
                 'jam_mulai' => '07:00:00',
                 'jam_selesai' => '10:00:00',
             ], [
-                'kuota_per_slot' => 3,
+                'kuota_per_slot' => 1,
             ]);
             JadwalPraktik::query()->updateOrCreate([
                 'id_dokter' => $dokterPerLayanan['Umum']->id_dokter,
@@ -82,7 +82,7 @@ class DatabaseSeeder extends Seeder
                 'jam_mulai' => '16:00:00',
                 'jam_selesai' => '21:00:00',
             ], [
-                'kuota_per_slot' => 3,
+                'kuota_per_slot' => 1,
             ]);
         }
 
@@ -99,7 +99,7 @@ class DatabaseSeeder extends Seeder
                     'jam_mulai' => '18:00:00',
                     'jam_selesai' => '20:00:00',
                 ], [
-                    'kuota_per_slot' => 2,
+                    'kuota_per_slot' => 1,
                 ]);
             }
         }

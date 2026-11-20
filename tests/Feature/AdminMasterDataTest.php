@@ -75,7 +75,7 @@ class AdminMasterDataTest extends TestCase
         $jadwal = JadwalPraktik::query()->firstOrFail();
         $this->assertDatabaseHas('jadwal_praktik', [
             'id_jadwal' => $jadwal->id_jadwal,
-            'kuota_per_slot' => 12,
+            'kuota_per_slot' => 3,
         ]);
 
         $this->put(route('admin.jadwal-praktik.update', $jadwal), [
@@ -206,7 +206,13 @@ class AdminMasterDataTest extends TestCase
         $this->get(route('admin.jadwal-praktik.create'))
             ->assertOk()
             ->assertSee('Kuota per slot')
+            ->assertSee('name="kuota_per_slot"', false)
+            ->assertSee('value="1"', false)
             ->assertSee('Durasi setiap slot 30 menit.');
+        $this->get(route('admin.jadwal-praktik.edit', $this->createJadwal($layanan, $dokter)))
+            ->assertOk()
+            ->assertSee('name="kuota_per_slot"', false)
+            ->assertSee('value="10"', false);
     }
 
     private function createLayanan(string $nama = 'Layanan Uji'): Layanan
@@ -251,7 +257,7 @@ class AdminMasterDataTest extends TestCase
             'hari_praktik' => 'senin',
             'jam_mulai' => '18:00',
             'jam_selesai' => '20:00',
-            'kuota_per_slot' => 12,
+            'kuota_per_slot' => 3,
         ];
     }
 }

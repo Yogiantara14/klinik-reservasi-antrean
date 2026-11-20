@@ -156,7 +156,7 @@ Tabel `jadwal_praktik` digunakan untuk menyimpan informasi jadwal praktik Dokter
 | `hari_praktik` | ENUM | - | - | Tidak | - | Hari praktik Dokter dalam satu minggu. |
 | `jam_mulai` | TIME | - | - | Tidak | - | Waktu dimulainya praktik Dokter. |
 | `jam_selesai` | TIME | - | - | Tidak | - | Waktu berakhirnya praktik Dokter. |
-| `kuota_per_slot` | INT | - | - | Tidak | - | Jumlah maksimal reservasi online pada setiap slot jam kunjungan (durasi slot 30 menit) dalam satu pelaksanaan jadwal. |
+| `kuota_per_slot` | INT | - | - | Tidak | `1` | Jumlah maksimal reservasi online pada setiap slot jam kunjungan (durasi slot 30 menit) dalam satu pelaksanaan jadwal. |
 
 Nilai ENUM `hari_praktik`: `senin`, `selasa`, `rabu`, `kamis`, `jumat`, `sabtu`, `minggu`.
 
