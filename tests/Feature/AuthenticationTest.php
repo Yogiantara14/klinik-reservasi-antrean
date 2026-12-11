@@ -105,6 +105,42 @@ class AuthenticationTest extends TestCase
             ->assertSee('Jadwal & Dokter');
     }
 
+    public function test_guest_and_patient_pages_render_with_the_responsive_navigation(): void
+    {
+        $this->seed();
+
+        foreach (['home', 'jadwal', 'login', 'register'] as $routeName) {
+            $this->get(route($routeName))->assertOk();
+        }
+
+        $user = User::factory()->create(['role' => 'pasien']);
+        Pasien::create([
+            'id_user' => $user->id_user,
+            'nama_lengkap' => 'Pasien Uji',
+            'nik' => '1234567890123456',
+            'no_whatsapp' => '0811111111',
+        ]);
+
+        foreach (['home', 'jadwal', 'reservasi.buat', 'reservasi.saya', 'reservasi.riwayat'] as $routeName) {
+            $this->actingAs($user)->get(route($routeName))->assertOk();
+        }
+
+        $response = $this->actingAs($user)->get(route('home'))->assertOk();
+        $content = $response->getContent();
+
+        $this->assertStringContainsString('data-public-menu-toggle', $content);
+        $this->assertStringContainsString('aria-controls="menu-publik"', $content);
+        $this->assertStringContainsString('id="menu-publik" data-public-menu', $content);
+        $this->assertSame(1, preg_match('/<div id="menu-publik" data-public-menu\b[^>]*>(.*?)<\/div>\s*<\/header>/s', $content, $drawer));
+
+        foreach (['reservasi.saya', 'reservasi.riwayat', 'reservasi.buat'] as $routeName) {
+            $this->assertStringContainsString('href="'.route($routeName).'"', $drawer[1]);
+        }
+        $this->assertStringContainsString('Keluar', $drawer[1]);
+        $this->assertStringContainsString('method="POST" action="'.route('logout').'"', $drawer[1]);
+        $this->assertStringContainsString('name="_token"', $drawer[1]);
+    }
+
     public function test_schedule_page_shows_available_quota_for_online_non_cancelled_reservations(): void
     {
         $layanan = Layanan::create(['nama_layanan' => 'Umum']);

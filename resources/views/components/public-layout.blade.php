@@ -10,14 +10,19 @@
 </head>
 <body class="min-h-screen">
     <header class="sticky top-0 z-20 border-b border-line bg-surface">
-        <nav class="mx-auto flex min-h-16 max-w-[1100px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}" class="flex items-center font-bold text-primary-800">
+        <nav class="mx-auto flex h-16 max-w-[1100px] flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 md:h-auto md:min-h-16 md:flex-wrap" aria-label="Navigasi utama">
+            <a href="{{ route('home') }}" class="flex shrink-0 items-center font-bold text-primary-800 md:shrink">
                 <span>Klinik Dr. Wayan Budiana</span>
             </a>
-            <button type="button" data-public-menu-toggle aria-expanded="false" aria-controls="menu-publik" aria-label="Buka menu" class="flex size-10 items-center justify-center rounded-[10px] border border-line text-primary-600 md:hidden">
-                <span aria-hidden="true" class="text-xl leading-none">☰</span>
+            <button type="button" data-public-menu-toggle aria-expanded="false" aria-controls="menu-publik" aria-label="Buka menu" class="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-line text-primary-600 md:hidden">
+                <svg data-menu-icon aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <svg data-close-icon aria-hidden="true" class="hidden size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
             </button>
-            <div id="menu-publik" data-public-menu class="hidden w-full flex-col gap-2 pb-4 text-sm font-semibold md:flex md:w-auto md:flex-row md:items-center md:gap-3 md:pb-0">
+            <div class="hidden w-full flex-col gap-2 pb-4 text-sm font-semibold md:flex md:w-auto md:flex-row md:items-center md:gap-3 md:pb-0">
                 <a href="{{ route('home') }}" class="rounded-[10px] px-3 py-2 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Beranda</a>
                 <a href="{{ route('jadwal') }}" class="rounded-[10px] px-3 py-2 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Jadwal &amp; Dokter</a>
                 @guest
@@ -45,6 +50,39 @@
                 @endguest
             </div>
         </nav>
+        <div id="menu-publik" data-public-menu class="hidden border-t border-line bg-surface px-4 pb-4 pt-3 text-sm font-semibold md:hidden sm:px-6">
+            @guest
+                <div class="flex flex-col gap-1">
+                    <a href="{{ route('home') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Beranda</a>
+                    <a href="{{ route('jadwal') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Jadwal &amp; Dokter</a>
+                    <div role="separator" class="my-2 h-px bg-line"></div>
+                    <a href="{{ route('login') }}" class="flex min-h-11 w-full items-center justify-center rounded-[10px] border border-primary-600 px-4 text-center text-primary-600 hover:bg-primary-50">Masuk</a>
+                    <a href="{{ route('register') }}" class="flex min-h-11 w-full items-center justify-center rounded-[10px] bg-primary-600 px-4 text-center text-white hover:bg-primary-700">Daftar</a>
+                </div>
+            @elseif (auth()->user()->role === 'pasien')
+                <div class="flex flex-col gap-1">
+                    <a href="{{ route('home') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Beranda</a>
+                    <a href="{{ route('jadwal') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Jadwal &amp; Dokter</a>
+                    <a href="{{ route('reservasi.saya') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Reservasi Saya</a>
+                    <a href="{{ route('reservasi.riwayat') }}" class="flex min-h-11 w-full items-center rounded-[10px] px-3 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Riwayat</a>
+                    <a href="{{ route('reservasi.buat') }}" class="mt-1 flex min-h-11 w-full items-center justify-center rounded-[10px] bg-primary-600 px-4 text-center text-white hover:bg-primary-700">Buat Reservasi</a>
+                    <div role="separator" class="my-2 h-px bg-line"></div>
+                    <p class="flex min-h-11 items-center break-words px-3 text-navy-900">{{ auth()->user()->nama_tampil }}</p>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="min-h-11 w-full rounded-[10px] px-3 text-left text-slate-600 hover:bg-primary-50 hover:text-primary-600">Keluar</button>
+                    </form>
+                </div>
+            @else
+                <div class="flex flex-col gap-1">
+                    <a href="{{ route('dashboard') }}" class="flex min-h-11 w-full items-center justify-center rounded-[10px] border border-primary-600 px-4 text-center text-primary-600 hover:bg-primary-50">Kembali ke dasbor</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="min-h-11 w-full rounded-[10px] px-3 text-left text-slate-600 hover:bg-primary-50 hover:text-primary-600">Keluar</button>
+                    </form>
+                </div>
+            @endguest
+        </div>
     </header>
 
     <main class="mx-auto min-h-[calc(100vh-9rem)] w-full max-w-[1100px] px-4 py-8 sm:px-6 sm:py-10">

@@ -1,33 +1,26 @@
 <x-public-layout title="Beranda">
-    <style>
-        html,
-        body {
-            overflow-x: hidden;
-        }
-    </style>
-
     @php
         $reservasiUrl = auth()->guest() || auth()->user()->role === 'pasien'
             ? route('reservasi.buat')
             : route('dashboard');
     @endphp
 
-    <section id="beranda" class="-mt-8 -mb-8 relative left-1/2 w-screen -ml-[50vw] overflow-hidden bg-surface sm:-mt-10 sm:-mb-10" aria-labelledby="hero-title">
+    <section id="beranda" class="-mt-8 -mb-8 relative left-1/2 flex w-screen -ml-[50vw] flex-col overflow-hidden bg-surface sm:-mt-10 sm:-mb-10 md:block" aria-labelledby="hero-title">
         @if (is_file(public_path('images/hero_background_21_9.png')))
             <img
                 src="{{ asset('images/hero_background_21_9.png') }}"
                 alt="Dokter sedang berkonsultasi dengan pasien di Klinik Dr. Wayan Budiana"
                 width="1280"
                 height="548"
-                class="absolute inset-x-0 top-0 h-64 w-full object-cover object-[72%_center] md:inset-y-0 md:left-auto md:h-full md:w-[60%]"
+                class="relative order-2 mb-8 aspect-video w-[calc(100%-2rem)] self-center rounded-2xl object-cover object-[55%_center] md:absolute md:inset-y-0 md:right-0 md:left-auto md:order-none md:mb-0 md:aspect-auto md:h-full md:w-[60%] md:self-auto md:rounded-none md:object-[72%_center]"
             >
         @else
-            <div class="absolute inset-x-0 top-0 h-64 bg-surface md:inset-y-0 md:left-auto md:h-full md:w-[60%]" aria-hidden="true"></div>
+            <div class="hidden md:absolute md:inset-x-0 md:inset-y-0 md:left-auto md:block md:h-full md:w-[60%] md:bg-surface" aria-hidden="true"></div>
         @endif
-        <div class="absolute inset-0 bg-transparent md:bg-gradient-to-r md:from-surface md:from-0% md:via-surface md:via-35% md:to-transparent md:to-60%" aria-hidden="true"></div>
+        <div class="absolute inset-0 hidden bg-gradient-to-r from-surface from-0% via-surface via-35% to-transparent to-60% md:block" aria-hidden="true"></div>
 
-        <div class="relative mx-auto flex min-h-[640px] w-full max-w-[1100px] items-center px-4 py-12 sm:px-6 md:min-h-[560px]">
-            <div class="mt-44 w-full rounded-2xl bg-surface/95 p-4 sm:mt-48 sm:p-6 md:mt-0 md:w-[38%] md:max-w-[480px] md:bg-transparent md:p-0">
+        <div class="relative order-1 mx-auto flex min-h-0 w-full max-w-[1100px] flex-col items-stretch px-4 pt-8 sm:px-6 md:min-h-[560px] md:flex-row md:items-center md:py-12">
+            <div class="w-full pb-6 md:mt-0 md:w-[38%] md:max-w-[480px] md:pb-0">
                 <span class="inline-flex rounded-full bg-primary-100 px-4 py-1 text-xs font-semibold text-primary-600">
                     Reservasi online, tanpa antre lama
                 </span>
@@ -38,12 +31,12 @@
                 <p class="mt-4 max-w-xl text-base leading-7 text-slate-600">
                     Pilih dokter, tanggal, dan jam kunjungan Anda. Nomor antrean langsung terbit.
                 </p>
-                <div class="mt-7 flex flex-wrap gap-3">
-                    <a href="{{ $reservasiUrl }}" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-primary-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+                <div class="mt-7 flex flex-col gap-3 md:flex-row md:flex-wrap">
+                    <a href="{{ $reservasiUrl }}" class="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 md:w-auto">
                         Reservasi Sekarang
                         <x-icon name="arrow-right" class="size-5 shrink-0" />
                     </a>
-                    <a href="{{ route('jadwal') }}" class="inline-flex min-h-12 items-center justify-center rounded-[10px] border border-primary-600 bg-surface px-5 text-sm font-semibold text-primary-600 transition-colors hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2">
+                    <a href="{{ route('jadwal') }}" class="inline-flex min-h-12 w-full items-center justify-center rounded-[10px] border border-primary-600 bg-surface px-5 text-sm font-semibold text-primary-600 transition-colors hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 md:w-auto">
                         Lihat Jadwal
                     </a>
                 </div>

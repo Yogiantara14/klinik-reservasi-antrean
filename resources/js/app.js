@@ -3,18 +3,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const publicMenuToggle = document.querySelector('[data-public-menu-toggle]');
 
     if (publicMenu && publicMenuToggle) {
+        const menuIcon = publicMenuToggle.querySelector('[data-menu-icon]');
+        const closeIcon = publicMenuToggle.querySelector('[data-close-icon]');
+        const setPublicMenuOpen = (isOpen) => {
+            publicMenu.classList.toggle('hidden', !isOpen);
+            publicMenuToggle.setAttribute('aria-expanded', String(isOpen));
+            publicMenuToggle.setAttribute('aria-label', isOpen ? 'Tutup menu' : 'Buka menu');
+            menuIcon?.classList.toggle('hidden', isOpen);
+            closeIcon?.classList.toggle('hidden', !isOpen);
+        };
+
         publicMenuToggle.addEventListener('click', () => {
             const isExpanded = publicMenuToggle.getAttribute('aria-expanded') === 'true';
-            publicMenuToggle.setAttribute('aria-expanded', String(!isExpanded));
-            publicMenuToggle.setAttribute('aria-label', isExpanded ? 'Buka menu' : 'Tutup menu');
-            publicMenu.classList.toggle('hidden', isExpanded);
+            setPublicMenuOpen(!isExpanded);
         });
 
         publicMenu.querySelectorAll('a, button').forEach((item) => {
             item.addEventListener('click', () => {
-                publicMenu.classList.add('hidden');
-                publicMenuToggle.setAttribute('aria-expanded', 'false');
-                publicMenuToggle.setAttribute('aria-label', 'Buka menu');
+                setPublicMenuOpen(false);
             });
         });
     }
