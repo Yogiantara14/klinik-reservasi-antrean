@@ -25,6 +25,40 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const patientUserMenu = document.querySelector('[data-patient-user-menu]');
+
+    if (patientUserMenu) {
+        const userMenuToggle = patientUserMenu.querySelector('[data-user-menu-toggle]');
+        const userMenuPanel = patientUserMenu.querySelector('[data-user-menu-panel]');
+        const chevron = userMenuToggle?.querySelector('svg');
+
+        if (userMenuToggle && userMenuPanel && chevron) {
+            const setUserMenuOpen = (isOpen) => {
+                userMenuToggle.setAttribute('aria-expanded', String(isOpen));
+                userMenuPanel.hidden = !isOpen;
+                chevron.classList.toggle('rotate-180', isOpen);
+            };
+
+            userMenuToggle.addEventListener('click', () => {
+                const isOpen = userMenuToggle.getAttribute('aria-expanded') === 'true';
+                setUserMenuOpen(!isOpen);
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!patientUserMenu.contains(event.target)) {
+                    setUserMenuOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && userMenuToggle.getAttribute('aria-expanded') === 'true') {
+                    setUserMenuOpen(false);
+                    userMenuToggle.focus();
+                }
+            });
+        }
+    }
+
     const sidebar = document.querySelector('[data-sidebar]');
     const backdrop = document.querySelector('[data-sidebar-backdrop]');
 

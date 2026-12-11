@@ -1,4 +1,4 @@
-@props(['name'])
+@props(['name', 'size' => 20, 'iconClass' => 'size-5 shrink-0'])
 
 @php
     $icons = [
@@ -37,8 +37,8 @@
 <!-- @license lucide-static v1.89.0 - ISC -->
 <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="20"
-    height="20"
+    width="{{ $size }}"
+    height="{{ $size }}"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -46,7 +46,7 @@
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
-    class="size-5 shrink-0"
+    class="{{ $iconClass }}"
 >
     {!! $icons[$name] !!}
 </svg>

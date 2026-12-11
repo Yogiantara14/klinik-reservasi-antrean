@@ -32,15 +32,35 @@
                     <a href="{{ route('reservasi.saya') }}" class="rounded-[10px] px-3 py-2 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Reservasi Saya</a>
                     <a href="{{ route('reservasi.riwayat') }}" class="rounded-[10px] px-3 py-2 text-slate-600 hover:bg-primary-50 hover:text-primary-600">Riwayat</a>
                     <a href="{{ route('reservasi.buat') }}" class="rounded-[10px] bg-primary-600 px-4 py-2.5 text-center text-white hover:bg-primary-700">Buat Reservasi</a>
-                    <details class="relative">
-                        <summary class="min-h-10 cursor-pointer list-none rounded-[10px] border border-line px-3 py-2 text-navy-900">
-                            {{ auth()->user()->nama_tampil }} <span aria-hidden="true">⌄</span>
-                        </summary>
-                        <form method="POST" action="{{ route('logout') }}" class="mt-1 md:absolute md:right-0 md:top-full md:min-w-36 md:rounded-[10px] md:border md:border-line md:bg-surface md:p-1 md:shadow-card">
-                            @csrf
-                            <button type="submit" class="min-h-10 w-full rounded-[8px] px-3 text-left text-slate-600 hover:bg-primary-50 hover:text-primary-600">Keluar</button>
-                        </form>
-                    </details>
+                    <div data-patient-user-menu class="relative">
+                        <button
+                            type="button"
+                            data-user-menu-toggle
+                            aria-expanded="false"
+                            aria-controls="menu-pengguna"
+                            class="flex h-10 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-navy-900 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                        >
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-600">
+                                {{ mb_strtoupper(mb_substr(auth()->user()->nama_tampil, 0, 1)) }}
+                            </span>
+                            <span title="{{ auth()->user()->nama_tampil }}" class="max-w-[140px] truncate text-sm font-semibold text-navy-900">
+                                {{ auth()->user()->nama_tampil }}
+                            </span>
+                            <x-icon name="chevron-down" :size="16" icon-class="size-4 shrink-0 transition-transform duration-150" />
+                        </button>
+                        <div id="menu-pengguna" data-user-menu-panel hidden class="absolute right-0 top-full z-30 mt-2 w-[200px] rounded-xl border border-line bg-surface p-2 shadow-card">
+                            <p class="break-words border-b border-line px-3 py-2 text-xs text-slate-600">
+                                {{ auth()->user()->nama_tampil }}
+                            </p>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="flex min-h-10 w-full items-center gap-2 rounded-[8px] px-3 text-left text-sm text-slate-600 hover:bg-primary-50 hover:text-primary-600">
+                                    <x-icon name="log-out" :size="16" icon-class="size-4 shrink-0" />
+                                    Keluar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 @else
                     <a href="{{ route('dashboard') }}" class="rounded-[10px] border border-primary-600 px-4 py-2.5 text-center text-primary-600 hover:bg-primary-50">Kembali ke dasbor</a>
                     <form method="POST" action="{{ route('logout') }}">
