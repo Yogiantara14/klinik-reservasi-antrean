@@ -11,8 +11,7 @@
 <body class="min-h-screen">
     <header class="sticky top-0 z-20 border-b border-line bg-surface">
         <nav class="mx-auto flex min-h-16 max-w-[1100px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}" class="flex items-center gap-2 font-bold text-primary-800">
-                <span aria-hidden="true" class="flex size-8 items-center justify-center rounded-full bg-primary-100 text-xl font-bold leading-none text-primary-600">+</span>
+            <a href="{{ route('home') }}" class="flex items-center font-bold text-primary-800">
                 <span>Klinik Dr. Wayan Budiana</span>
             </a>
             <button type="button" data-public-menu-toggle aria-expanded="false" aria-controls="menu-publik" aria-label="Buka menu" class="flex size-10 items-center justify-center rounded-[10px] border border-line text-primary-600 md:hidden">
@@ -53,9 +52,30 @@
     </main>
 
     <footer class="border-t border-line bg-surface">
-        <div class="mx-auto flex max-w-[1100px] flex-col gap-1 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span class="font-semibold text-navy-900">Klinik Dr. Wayan Budiana</span>
-            <span>Ubud, Gianyar, Bali · Senin–Minggu, sesuai jadwal dokter</span>
+        <div class="mx-auto flex max-w-[1160px] flex-col gap-4 px-4 py-8 sm:px-6">
+            <div class="flex flex-col justify-between gap-6 sm:flex-row">
+                <div>
+                    <p class="font-semibold text-navy-900">Klinik Dr. Wayan Budiana, M.Kes</p>
+                    <p class="mt-1 text-sm text-slate-600">Ubud, Gianyar, Bali</p>
+                </div>
+                <div class="flex flex-col gap-4 sm:flex-row sm:gap-8">
+                    @if (filled(config('klinik.alamat')))
+                        <div>
+                            <p class="text-sm font-semibold text-navy-900">Alamat</p>
+                            <p class="mt-1 text-sm text-slate-600">{{ config('klinik.alamat') }}</p>
+                        </div>
+                    @endif
+                    @if (filled(config('klinik.jam_buka')))
+                        <div>
+                            <p class="text-sm font-semibold text-navy-900">Jam Praktik</p>
+                            <p class="mt-1 text-sm text-slate-600">{{ config('klinik.jam_buka') }}</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+            <div class="border-t border-line pt-4">
+                <p class="text-xs text-slate-600">© {{ date('Y') }} Klinik Dr. Wayan Budiana, M.Kes. Hak cipta dilindungi.</p>
+            </div>
         </div>
     </footer>
 </body>

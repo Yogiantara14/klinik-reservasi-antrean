@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Dokter;
 use App\Models\JadwalPraktik;
+use App\Models\Layanan;
 use App\Models\Reservasi;
 use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
@@ -14,6 +16,14 @@ class HomeController extends Controller
 {
     public function index(): View
     {
+        $daftarLayanan = Layanan::query()
+            ->orderBy('id_layanan')
+            ->limit(4)
+            ->get();
+        $daftarDokter = Dokter::query()
+            ->orderBy('id_dokter')
+            ->limit(4)
+            ->get();
         $hariUrutan = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
         $hariLabel = [
             'senin' => 'Senin',
@@ -27,29 +37,67 @@ class HomeController extends Controller
         $ringkasanJadwal = JadwalPraktik::query()
             ->with('layanan')
             ->orderBy('id_layanan')
-            ->orderBy('hari_praktik')
             ->orderBy('jam_mulai')
+            ->orderBy('hari_praktik')
             ->get()
-            ->groupBy('id_layanan')
+            ->groupBy(fn (JadwalPraktik $jadwal): string => $jadwal->id_layanan.'|'.$jadwal->jam_mulai.'|'.$jadwal->jam_selesai)
             ->map(function ($jadwal) use ($hariUrutan, $hariLabel): array {
                 $hari = $jadwal->pluck('hari_praktik')
                     ->unique()
                     ->sortBy(fn (string $hari): int => array_search($hari, $hariUrutan, true))
-                    ->map(fn (string $hari): string => $hariLabel[$hari])
-                    ->implode(', ');
-                $jam = $jadwal->map(fn (JadwalPraktik $item): string => Carbon::parse($item->jam_mulai)->format('H.i').'–'.Carbon::parse($item->jam_selesai)->format('H.i').' WITA')
-                    ->unique()
-                    ->implode(', ');
+                    ->values()
+                    ->all();
 
                 return [
                     'layanan' => $jadwal->first()->layanan->nama_layanan,
-                    'hari' => $hari,
-                    'jam' => $jam,
+                    'hari' => $this->ringkasHari($hari, $hariUrutan, $hariLabel),
+                    'jam' => Carbon::parse($jadwal->first()->jam_mulai)->format('H.i').'–'.Carbon::parse($jadwal->first()->jam_selesai)->format('H.i').' WITA',
                 ];
             })
+            ->take(6)
             ->values();
 
-        return view('home', compact('ringkasanJadwal'));
+        $klinik = config('klinik', []);
+        $mapsEmbedUrl = $klinik['maps_embed_url'] ?? null;
+        $mapsEmbedUrl = is_string($mapsEmbedUrl) && str_starts_with($mapsEmbedUrl, 'https://www.google.com/maps/embed')
+            ? $mapsEmbedUrl
+            : null;
+
+        return view('home', compact('daftarLayanan', 'daftarDokter', 'ringkasanJadwal', 'klinik', 'mapsEmbedUrl'));
+    }
+
+    private function ringkasHari(array $hari, array $hariUrutan, array $hariLabel): string
+    {
+        if (count($hari) === count($hariUrutan)) {
+            return 'Setiap hari';
+        }
+
+        $indeksHari = array_map(fn (string $namaHari): int => array_search($namaHari, $hariUrutan, true), $hari);
+        $rentang = [];
+        $mulai = $sebelumnya = $indeksHari[0];
+
+        foreach (array_slice($indeksHari, 1) as $indeks) {
+            if ($indeks === $sebelumnya + 1) {
+                $sebelumnya = $indeks;
+
+                continue;
+            }
+
+            $rentang[] = $this->formatRentangHari($mulai, $sebelumnya, $hariUrutan, $hariLabel);
+            $mulai = $sebelumnya = $indeks;
+        }
+
+        $rentang[] = $this->formatRentangHari($mulai, $sebelumnya, $hariUrutan, $hariLabel);
+
+        return implode(', ', $rentang);
+    }
+
+    private function formatRentangHari(int $mulai, int $selesai, array $hariUrutan, array $hariLabel): string
+    {
+        $hariMulai = $hariLabel[$hariUrutan[$mulai]];
+        $hariSelesai = $hariLabel[$hariUrutan[$selesai]];
+
+        return $mulai === $selesai ? $hariMulai : "{$hariMulai}–{$hariSelesai}";
     }
 
     public function jadwal(Request $request, SlotJadwal $slotJadwal): View

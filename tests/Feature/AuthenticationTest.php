@@ -19,15 +19,83 @@ class AuthenticationTest extends TestCase
 
     public function test_home_page_links_to_login_and_patient_registration(): void
     {
+        $this->seed();
+
         $this->get(route('home'))
             ->assertOk()
             ->assertSee(route('login'), false)
             ->assertSee(route('register'), false)
+            ->assertSee(route('reservasi.buat'), false)
             ->assertSee('Reservasi Sekarang')
             ->assertSee('Umum')
             ->assertSee('Spesialis Gigi')
             ->assertSee('Spesialis Mata')
-            ->assertSee('Spesialis Kulit');
+            ->assertSee('Spesialis Kulit')
+            ->assertSee('Dokter Umum')
+            ->assertSee('Dokter Spesialis Gigi')
+            ->assertSee('Dokter Spesialis Mata')
+            ->assertSee('Dokter Spesialis Kulit')
+            ->assertSee('Setiap hari')
+            ->assertSee('Senin–Jumat')
+            ->assertSee('07.00–10.00 WITA')
+            ->assertSee('Pilih layanan, dokter, tanggal, dan jam kunjungan per slot 30 menit.')
+            ->assertSee('Bisa. Pendaftaran langsung di klinik tetap dilayani; tidak menggunakan kuota reservasi online, dan nomor antrean berlanjut dari urutan yang sama.')
+            ->assertSee('Ya. Reservasi dapat dibatalkan dari menu Reservasi Saya selama statusnya masih Menunggu. Setelah dipanggil, reservasi tidak dapat dibatalkan.')
+            ->assertDontSee('mengubah jadwal');
+    }
+
+    public function test_patient_can_view_home_and_guest_reservation_redirects_back_after_login(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'pasien-beranda',
+            'password_hash' => Hash::make('kata-sandi'),
+            'role' => 'pasien',
+        ]);
+
+        $this->get(route('reservasi.buat'))
+            ->assertRedirect(route('login'));
+
+        $this->post(route('login.store'), [
+            'username' => $user->username,
+            'password' => 'kata-sandi',
+        ])->assertRedirect(route('reservasi.buat'));
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertSee('href="'.route('reservasi.buat').'"', false);
+    }
+
+    public function test_home_hides_null_clinic_details_and_only_embeds_approved_google_maps_urls(): void
+    {
+        config(['klinik' => [
+            'alamat' => null,
+            'telepon' => null,
+            'jam_buka' => null,
+            'maps_url' => null,
+            'maps_embed_url' => null,
+        ]]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('[ALAMAT KLINIK]')
+            ->assertDontSee('Petunjuk Arah')
+            ->assertDontSee('<iframe', false);
+
+        $mapsEmbedUrl = 'https://www.google.com/maps/embed?pb=contoh';
+        config(['klinik.maps_embed_url' => $mapsEmbedUrl]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('src="'.$mapsEmbedUrl.'"', false)
+            ->assertSee('referrerpolicy="no-referrer-when-downgrade"', false)
+            ->assertSee('title="Lokasi Klinik Dr. Wayan Budiana, M.Kes"', false);
+
+        config(['klinik.maps_embed_url' => 'https://maps.google.com/embed?pb=contoh']);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('<iframe', false);
     }
 
     public function test_guests_can_view_the_schedule_page(): void
@@ -186,7 +254,7 @@ class AuthenticationTest extends TestCase
 
         foreach ([
             ['username' => 'admin', 'path' => route('admin.dashboard'), 'greeting' => 'Selamat datang, admin'],
-            ['username' => 'pasien', 'path' => route('home'), 'greeting' => 'Selamat datang di Klinik Dr. Wayan Budiana'],
+            ['username' => 'pasien', 'path' => route('home'), 'greeting' => 'Reservasi Klinik'],
             ['username' => 'dokter1', 'path' => route('dokter.jadwal-saya'), 'greeting' => 'Jadwal Saya'],
         ] as $login) {
             $this->post(route('login.store'), ['username' => $login['username'], 'password' => 'password'])
