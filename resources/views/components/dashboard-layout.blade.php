@@ -4,19 +4,19 @@
     $roleName = ['admin' => 'Admin', 'pasien' => 'Pasien', 'dokter' => 'Dokter'][$role];
     $menus = match ($role) {
         'admin' => [
-            ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
-            ['label' => 'Kelola Antrean', 'route' => 'admin.antrean.index', 'active' => 'admin.antrean.*'],
-            ['label' => 'Pendaftaran Walk-in', 'route' => 'admin.walk-in.index', 'active' => 'admin.walk-in.*'],
-            ['label' => 'Informasi Reservasi', 'route' => 'admin.informasi-reservasi.index', 'active' => 'admin.informasi-reservasi.*'],
-            ['label' => 'Data Pasien', 'route' => 'admin.pasien.index', 'active' => 'admin.pasien.*'],
-            ['label' => 'Data Dokter', 'route' => 'admin.dokter.index', 'active' => 'admin.dokter.*'],
-            ['label' => 'Data Layanan', 'route' => 'admin.layanan.index', 'active' => 'admin.layanan.*'],
-            ['label' => 'Jadwal & Kuota', 'route' => 'admin.jadwal-praktik.index', 'active' => 'admin.jadwal-praktik.*'],
-            ['label' => 'Akun Admin', 'route' => 'admin.akun-admin.index', 'active' => 'admin.akun-admin.*'],
+            ['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard'],
+            ['label' => 'Kelola Antrean', 'icon' => 'list-ordered', 'route' => 'admin.antrean.index', 'active' => 'admin.antrean.*'],
+            ['label' => 'Pendaftaran Walk-in', 'icon' => 'user-plus', 'route' => 'admin.walk-in.index', 'active' => 'admin.walk-in.*'],
+            ['label' => 'Informasi Reservasi', 'icon' => 'calendar-check', 'route' => 'admin.informasi-reservasi.index', 'active' => 'admin.informasi-reservasi.*'],
+            ['label' => 'Data Pasien', 'icon' => 'users', 'route' => 'admin.pasien.index', 'active' => 'admin.pasien.*'],
+            ['label' => 'Data Dokter', 'icon' => 'stethoscope', 'route' => 'admin.dokter.index', 'active' => 'admin.dokter.*'],
+            ['label' => 'Data Layanan', 'icon' => 'heart-pulse', 'route' => 'admin.layanan.index', 'active' => 'admin.layanan.*'],
+            ['label' => 'Jadwal & Kuota', 'icon' => 'calendar-clock', 'route' => 'admin.jadwal-praktik.index', 'active' => 'admin.jadwal-praktik.*'],
+            ['label' => 'Akun Admin', 'icon' => 'user-round', 'route' => 'admin.akun-admin.index', 'active' => 'admin.akun-admin.*'],
         ],
         'dokter' => [
-            ['label' => 'Jadwal Saya', 'route' => 'dokter.jadwal-saya', 'active' => 'dokter.jadwal-saya'],
-            ['label' => 'Daftar Pasien', 'route' => 'dokter.daftar-pasien', 'active' => 'dokter.daftar-pasien'],
+            ['label' => 'Jadwal Saya', 'icon' => 'calendar-days', 'route' => 'dokter.jadwal-saya', 'active' => 'dokter.jadwal-saya'],
+            ['label' => 'Daftar Pasien', 'icon' => 'users', 'route' => 'dokter.daftar-pasien', 'active' => 'dokter.daftar-pasien'],
         ],
     };
 @endphp
@@ -37,6 +37,7 @@
             @foreach ($menus as $item)
                 <x-sidebar-item
                     :label="$item['label']"
+                    :icon="$item['icon']"
                     :href="isset($item['route']) ? route($item['route']) : null"
                     :active="isset($item['active']) && request()->routeIs($item['active'])"
                     :disabled="! isset($item['route'])"
@@ -46,7 +47,7 @@
         <form method="POST" action="{{ route('logout') }}" class="border-t border-white/15 p-3">
             @csrf
             <button type="submit" class="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left font-semibold text-white hover:bg-white/15">
-                <span aria-hidden="true" class="size-2 rounded-full border border-white"></span>
+                <x-icon name="log-out" />
                 Keluar
             </button>
         </form>

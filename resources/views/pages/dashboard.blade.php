@@ -21,14 +21,16 @@
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach([
-            ['Total Pendaftaran', $statistik['total']],
-            ['Menunggu', $statistik['menunggu']],
-            ['Sedang Dilayani', $statistik['sedang_dilayani']],
-            ['Selesai', $statistik['selesai']],
-        ] as [$label, $jumlah])
+            ['Total Pendaftaran', $statistik['total'], 'clipboard-list'],
+            ['Menunggu', $statistik['menunggu'], 'clock'],
+            ['Sedang Dilayani', $statistik['sedang_dilayani'], 'activity'],
+            ['Selesai', $statistik['selesai'], 'circle-check'],
+        ] as [$label, $jumlah, $icon])
             <x-card>
                 <div class="flex items-center gap-4">
-                    <div class="flex size-11 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-600">{{ $jumlah }}</div>
+                    <div class="flex size-11 items-center justify-center rounded-full bg-primary-100 text-primary-600">
+                        <x-icon :name="$icon" />
+                    </div>
                     <div>
                         <p class="text-2xl font-extrabold text-primary-600">{{ $jumlah }}</p>
                         <p class="text-xs font-semibold text-slate-600">{{ $label }}</p>
