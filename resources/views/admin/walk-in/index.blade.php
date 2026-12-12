@@ -47,7 +47,7 @@
 
         <x-card>
             <h2 class="mb-1 text-lg font-semibold text-navy-900">Langkah 2: Pilih layanan dan jadwal</h2>
-            <p class="mb-5 text-sm text-slate-600">Tanggal kunjungan: {{ $tanggalHariIni }}</p>
+            <p class="mb-5 text-sm text-slate-600">Tanggal kunjungan: {{ \Illuminate\Support\Carbon::parse($tanggalHariIni, 'Asia/Makassar')->locale('id')->translatedFormat('l, d F Y') }}</p>
 
             @if ($nik !== '')
                 <form method="POST" action="{{ route('admin.walk-in.store') }}" class="space-y-4">
@@ -73,14 +73,18 @@
 
                     <div>
                         <label for="id-jadwal" class="mb-2 block text-[13px] font-semibold text-slate-600">Layanan dan jadwal</label>
-                        <select id="id-jadwal" name="id_jadwal" class="min-h-10 w-full rounded-[10px] border border-line bg-white px-3 text-sm text-navy-900">
-                            <option value="">Pilih jadwal praktik hari ini</option>
-                            @foreach ($jadwalHariIni as $jadwal)
-                                <option value="{{ $jadwal->id_jadwal }}" @selected((string) old('id_jadwal') === (string) $jadwal->id_jadwal)>
-                                    {{ $jadwal->layanan->nama_layanan }} — {{ $jadwal->dokter->nama_dokter }} — {{ str_replace(':', '.', substr($jadwal->jam_mulai, 0, 5)) }}–{{ str_replace(':', '.', substr($jadwal->jam_selesai, 0, 5)) }} WITA
-                                </option>
-                            @endforeach
-                        </select>
+                        @if ($jadwalHariIni->isEmpty())
+                            <p role="status" class="rounded-[10px] bg-primary-50 p-4 text-sm text-slate-600">Tidak ada jadwal praktik yang masih berlangsung hari ini.</p>
+                        @else
+                            <select id="id-jadwal" name="id_jadwal" class="min-h-10 w-full rounded-[10px] border border-line bg-white px-3 text-sm text-navy-900">
+                                <option value="">Pilih jadwal praktik hari ini</option>
+                                @foreach ($jadwalHariIni as $jadwal)
+                                    <option value="{{ $jadwal->id_jadwal }}" @selected((string) old('id_jadwal') === (string) $jadwal->id_jadwal)>
+                                        {{ $jadwal->layanan->nama_layanan }} — {{ $jadwal->dokter->nama_dokter }} — {{ str_replace(':', '.', substr($jadwal->jam_mulai, 0, 5)) }}–{{ str_replace(':', '.', substr($jadwal->jam_selesai, 0, 5)) }} WITA
+                                    </option>
+                                @endforeach
+                            </select>
+                        @endif
                         @error('id_jadwal')
                             <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
                         @enderror

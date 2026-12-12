@@ -3,6 +3,16 @@
     @if ($method !== 'POST')
         @method($method)
     @endif
+    @if ($errors->any())
+        <div role="alert" class="rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger-text">
+            <p class="font-semibold">Jadwal praktik belum dapat disimpan. Periksa kesalahan berikut:</p>
+            <ul class="mt-1 list-inside list-disc">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <div
         data-slot-preview
         data-durasi="{{ $durasiSlotMenit }}"

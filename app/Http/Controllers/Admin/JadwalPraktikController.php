@@ -10,6 +10,8 @@ use App\Models\Layanan;
 use App\Support\SlotJadwal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class JadwalPraktikController extends Controller
@@ -79,7 +81,25 @@ class JadwalPraktikController extends Controller
 
     public function update(SaveJadwalPraktikRequest $request, JadwalPraktik $jadwal): RedirectResponse
     {
-        $jadwal->update($request->validated());
+        $data = $request->validated();
+
+        DB::transaction(function () use ($request, $jadwal, $data): void {
+            $jadwalTerkunci = JadwalPraktik::query()
+                ->whereKey($jadwal->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $errors = $request->kesalahanReservasiAktif($jadwalTerkunci, [
+                'jam_mulai' => $data['jam_mulai'],
+                'jam_selesai' => $data['jam_selesai'],
+                'kuota_per_slot' => (int) $data['kuota_per_slot'],
+            ]);
+
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            $jadwalTerkunci->update($data);
+        });
 
         return redirect()->route('admin.jadwal-praktik.index')->with('success', 'Jadwal praktik berhasil diperbarui.');
     }

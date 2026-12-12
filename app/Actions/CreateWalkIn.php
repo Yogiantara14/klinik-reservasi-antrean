@@ -28,33 +28,34 @@ class CreateWalkIn
             ]);
         }
 
-        $jadwal = JadwalPraktik::query()->findOrFail($idJadwal);
-        $hariIni = Carbon::now('Asia/Makassar')->toDateString();
-        $hariPraktik = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][Carbon::now('Asia/Makassar')->dayOfWeekIso - 1];
-
-        if ($jadwal->hari_praktik !== $hariPraktik) {
-            throw ValidationException::withMessages([
-                'id_jadwal' => 'Jadwal yang dipilih bukan jadwal praktik hari ini.',
-            ]);
-        }
-
-        $jamWalkIn = $this->slotJadwal->jamWalkIn($jadwal);
-        if ($jamWalkIn === null) {
-            throw ValidationException::withMessages([
-                'id_jadwal' => 'Pendaftaran ditolak karena waktu praktik jadwal ini sudah selesai.',
-            ]);
-        }
+        $sekarang = Carbon::now('Asia/Makassar');
+        $hariIni = $sekarang->toDateString();
+        $hariPraktik = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][$sekarang->dayOfWeekIso - 1];
 
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
-                return DB::transaction(function () use ($pasien, $jadwal, $hariIni, $jamWalkIn): Reservasi {
-                    $jadwalTerkunci = JadwalPraktik::query()
-                        ->whereKey($jadwal->id_jadwal)
+                return DB::transaction(function () use ($pasien, $idJadwal, $hariIni, $hariPraktik): Reservasi {
+                    $jadwal = JadwalPraktik::query()
+                        ->whereKey($idJadwal)
                         ->lockForUpdate()
                         ->firstOrFail();
+
+                    if ($jadwal->hari_praktik !== $hariPraktik) {
+                        throw ValidationException::withMessages([
+                            'id_jadwal' => 'Jadwal yang dipilih bukan jadwal praktik hari ini.',
+                        ]);
+                    }
+
+                    $jamWalkIn = $this->slotJadwal->jamWalkIn($jadwal);
+                    if ($jamWalkIn === null) {
+                        throw ValidationException::withMessages([
+                            'id_jadwal' => 'Pendaftaran ditolak karena waktu praktik jadwal ini sudah selesai.',
+                        ]);
+                    }
+
                     $sudahTerdaftar = Reservasi::query()
                         ->where('id_pasien', $pasien->id_pasien)
-                        ->where('id_jadwal', $jadwalTerkunci->id_jadwal)
+                        ->where('id_jadwal', $jadwal->id_jadwal)
                         ->whereDate('tanggal_kunjungan', $hariIni)
                         ->where('status', '!=', 'dibatalkan')
                         ->exists();

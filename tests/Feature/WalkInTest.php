@@ -64,7 +64,8 @@ class WalkInTest extends TestCase
             ->assertOk()
             ->assertSee('Pasien ditemukan')
             ->assertSee('Pasien Walk-in')
-            ->assertSee('Pilih layanan dan jadwal');
+            ->assertSee('Pilih layanan dan jadwal')
+            ->assertSee('Tanggal kunjungan: Jumat, 20 November 2026');
 
         $this->actingAs($admin)
             ->get(route('admin.walk-in.index', ['nik' => '123456789012345']))
@@ -199,7 +200,13 @@ class WalkInTest extends TestCase
             ->assertSessionHasErrors('id_jadwal');
 
         $jadwal->update(['hari_praktik' => 'jumat']);
-        Carbon::setTestNow(Carbon::parse('2026-11-20 10:00:00', 'Asia/Makassar'));
+        Carbon::setTestNow(Carbon::parse('2026-11-20 11:00:00', 'Asia/Makassar'));
+
+        $this->actingAs($admin)
+            ->get(route('admin.walk-in.index', ['nik' => $pasien->nik]))
+            ->assertOk()
+            ->assertSee('Tidak ada jadwal praktik yang masih berlangsung hari ini.')
+            ->assertDontSee($layanan->nama_layanan);
 
         $this->actingAs($admin)
             ->from(route('admin.walk-in.index'))
@@ -207,7 +214,15 @@ class WalkInTest extends TestCase
                 'nik' => $pasien->nik,
                 'id_jadwal' => $jadwal->id_jadwal,
             ])
-            ->assertSessionHasErrors('id_jadwal');
+            ->assertSessionHasErrors([
+                'id_jadwal' => 'Pendaftaran ditolak karena waktu praktik jadwal ini sudah selesai.',
+            ]);
+
+        $this->assertDatabaseMissing('reservasi', [
+            'id_pasien' => $pasien->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'sumber_pendaftaran' => 'walk_in',
+        ]);
     }
 
     public function test_duplicate_walk_in_reservation_is_rejected(): void
@@ -276,11 +291,90 @@ class WalkInTest extends TestCase
         ]);
     }
 
+    public function test_walk_in_accepts_schedule_extended_to_one_p_m_at_eleven(): void
+    {
+        [$layanan, $jadwal] = $this->createSchedule('Umum', '07:00:00', '10:00:00', 5, 'sabtu');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien Walk-in',
+            'nik' => '1234567890123456',
+            'no_whatsapp' => '081234567890',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-praktik.update', $jadwal), [
+                'id_dokter' => $jadwal->id_dokter,
+                'id_layanan' => $layanan->id_layanan,
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '13:00',
+                'kuota_per_slot' => 5,
+            ])
+            ->assertRedirect(route('admin.jadwal-praktik.index'))
+            ->assertSessionHas('success', 'Jadwal praktik berhasil diperbarui.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'jam_selesai' => '13:00',
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-21 11:00:00', 'Asia/Makassar'));
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('07.00–13.00 WITA');
+        $this->get(route('jadwal', ['tanggal' => '2026-11-21']))
+            ->assertOk()
+            ->assertSee('07.00–13.00 WITA');
+
+        $pasienOnlineUser = User::factory()->create(['role' => 'pasien']);
+        Pasien::create([
+            'id_user' => $pasienOnlineUser->id_user,
+            'nama_lengkap' => 'Pasien Online',
+            'nik' => '2222222222222222',
+            'no_whatsapp' => '082222222222',
+        ]);
+        $this->actingAs($pasienOnlineUser)
+            ->get(route('reservasi.buat', [
+                'layanan' => $layanan->id_layanan,
+                'tanggal' => '2026-11-21',
+            ]))
+            ->assertOk()
+            ->assertSee('07.00–13.00 WITA');
+
+        $dokterUser = User::query()->findOrFail($jadwal->dokter->id_user);
+        $this->actingAs($dokterUser)
+            ->get(route('dokter.jadwal-saya'))
+            ->assertOk()
+            ->assertSee('07.00–13.00 WITA');
+
+        $this->actingAs($admin);
+        $this->get(route('admin.walk-in.index', ['nik' => $pasien->nik]))
+            ->assertOk()
+            ->assertSee('07.00–13.00 WITA')
+            ->assertDontSee('Tidak ada jadwal praktik yang masih berlangsung hari ini.');
+
+        $this->post(route('admin.walk-in.store'), [
+            'nik' => $pasien->nik,
+            'id_jadwal' => $jadwal->id_jadwal,
+        ])
+            ->assertSessionHas('success', 'Pendaftaran walk-in berhasil dibuat.');
+
+        $this->assertDatabaseHas('reservasi', [
+            'id_pasien' => $pasien->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $layanan->id_layanan,
+            'jam_kunjungan' => '11:00:00',
+            'sumber_pendaftaran' => 'walk_in',
+        ]);
+    }
+
     private function createSchedule(
         string $namaLayanan = 'Umum',
         string $jamMulai = '18:00:00',
         string $jamSelesai = '20:00:00',
         int $quota = 5,
+        string $hariPraktik = 'jumat',
     ): array {
         $layanan = Layanan::create(['nama_layanan' => $namaLayanan.' '.fake()->unique()->numerify('####')]);
         $userDokter = User::factory()->create(['role' => 'dokter']);
@@ -293,7 +387,7 @@ class WalkInTest extends TestCase
         $jadwal = JadwalPraktik::create([
             'id_dokter' => $dokter->id_dokter,
             'id_layanan' => $layanan->id_layanan,
-            'hari_praktik' => 'jumat',
+            'hari_praktik' => $hariPraktik,
             'jam_mulai' => $jamMulai,
             'jam_selesai' => $jamSelesai,
             'kuota_per_slot' => $quota,

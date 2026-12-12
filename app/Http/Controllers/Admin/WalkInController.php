@@ -27,9 +27,11 @@ class WalkInController extends Controller
         $pasien = $nik !== '' ? Pasien::query()->where('nik', $nik)->first() : null;
         $hariIni = Carbon::now('Asia/Makassar');
         $hariPraktik = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'][$hariIni->dayOfWeekIso - 1];
+        $jamSekarang = $hariIni->format('H:i:s');
         $jadwalHariIni = JadwalPraktik::query()
             ->with(['dokter', 'layanan'])
             ->where('hari_praktik', $hariPraktik)
+            ->where('jam_selesai', '>', $jamSekarang)
             ->orderBy('jam_mulai')
             ->get();
         $reservasiWalkIn = $nik !== '' && isset($data['reservasi'])

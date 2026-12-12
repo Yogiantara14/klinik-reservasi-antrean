@@ -9,11 +9,19 @@ use App\Models\Pasien;
 use App\Models\Reservasi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class AdminMasterDataTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
 
     public function test_admin_can_create_update_and_delete_a_service(): void
     {
@@ -93,6 +101,153 @@ class AdminMasterDataTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_extend_practice_schedule_end_time_through_put_form(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-20 08:00:00', 'Asia/Makassar'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '10:00', 'sabtu');
+        $this->createReservasi($jadwal, '1111111111111111', '2026-11-21', '09:30:00', 1);
+
+        $this->actingAs($admin)
+            ->get(route('admin.jadwal-praktik.edit', $jadwal))
+            ->assertOk()
+            ->assertSee('name="_method" value="PUT"', false)
+            ->assertSee('name="jam_selesai"', false);
+
+        $this->followingRedirects()
+            ->post(route('admin.jadwal-praktik.update', $jadwal), [
+                '_method' => 'PUT',
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '13:00',
+            ])
+            ->assertOk()
+            ->assertSee('Jadwal praktik berhasil diperbarui.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'hari_praktik' => 'sabtu',
+            'jam_mulai' => '07:00',
+            'jam_selesai' => '13:00',
+        ]);
+    }
+
+    public function test_cancelled_reservation_does_not_block_schedule_shortening(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 08:00:00', 'Asia/Makassar'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '13:00', 'sabtu');
+        $this->createReservasi($jadwal, '9999999999999999', '2026-12-19', '12:30:00', 1, status: 'dibatalkan');
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-praktik.update', $jadwal), [
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '12:00',
+                'kuota_per_slot' => 3,
+            ])
+            ->assertRedirect(route('admin.jadwal-praktik.index'))
+            ->assertSessionHas('success', 'Jadwal praktik berhasil diperbarui.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'jam_selesai' => '12:00',
+        ]);
+    }
+
+    public function test_admin_cannot_shorten_schedule_beyond_active_reservation_slot(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 08:00:00', 'Asia/Makassar'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '13:00', 'sabtu');
+        $this->createReservasi($jadwal, '2222222222222222', '2026-12-11', '12:00:00', 1);
+        $this->createReservasi($jadwal, '3333333333333333', '2026-12-12', '09:00:00', 2, status: 'selesai');
+        $this->createReservasi($jadwal, '4444444444444444', '2026-12-19', '12:00:00', 3);
+        $this->createReservasi($jadwal, '5555555555555555', '2026-12-19', '12:30:00', 4, status: 'dibatalkan');
+
+        $this->actingAs($admin)
+            ->from(route('admin.jadwal-praktik.edit', $jadwal))
+            ->followingRedirects()
+            ->put(route('admin.jadwal-praktik.update', $jadwal), [
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '12:00',
+            ])
+            ->assertOk()
+            ->assertSee('Perubahan jadwal ditolak: reservasi aktif pada 19 Desember 2026 pukul 12.00 berada di luar slot baru.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'jam_selesai' => '13:00',
+        ]);
+    }
+
+    public function test_admin_cannot_lower_quota_below_existing_online_reservations_in_a_slot(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 08:00:00', 'Asia/Makassar'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '13:00', 'sabtu');
+        $this->createReservasi($jadwal, '6666666666666666', '2026-12-19', '07:00:00', 1);
+        $this->createReservasi($jadwal, '7777777777777777', '2026-12-19', '07:00:00', 2);
+        $this->createReservasi($jadwal, '8888888888888888', '2026-12-19', '07:00:00', 3, sumber: 'walk_in');
+
+        $this->actingAs($admin)
+            ->from(route('admin.jadwal-praktik.edit', $jadwal))
+            ->followingRedirects()
+            ->put(route('admin.jadwal-praktik.update', $jadwal), [
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '13:00',
+                'kuota_per_slot' => 1,
+            ])
+            ->assertOk()
+            ->assertSee('Kuota per slot tidak dapat diturunkan: 2 reservasi online aktif pada 19 Desember 2026 pukul 07.00, melebihi kuota baru 1.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'kuota_per_slot' => 10,
+        ]);
+    }
+
+    public function test_invalid_practice_schedule_end_time_displays_validation_error(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '10:00', 'sabtu');
+
+        $this->actingAs($admin)
+            ->from(route('admin.jadwal-praktik.edit', $jadwal))
+            ->followingRedirects()
+            ->post(route('admin.jadwal-praktik.update', $jadwal), [
+                '_method' => 'PUT',
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '11:45',
+            ])
+            ->assertOk()
+            ->assertSee('Jadwal praktik belum dapat disimpan. Periksa kesalahan berikut:')
+            ->assertSee('Durasi jadwal harus kelipatan 30 menit.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'jam_selesai' => '10:00',
+        ]);
+    }
+
     public function test_practice_schedule_rejects_end_time_before_start_and_overlaps(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -106,6 +261,15 @@ class AdminMasterDataTest extends TestCase
             ->post(route('admin.jadwal-praktik.store'), [
                 ...$this->scheduleData($dokter, $layananLain),
                 'jam_mulai' => '20:00',
+                'jam_selesai' => '19:00',
+            ])
+            ->assertRedirect(route('admin.jadwal-praktik.create'))
+            ->assertSessionHasErrors('jam_selesai');
+
+        $this->from(route('admin.jadwal-praktik.create'))
+            ->post(route('admin.jadwal-praktik.store'), [
+                ...$this->scheduleData($dokter, $layananLain),
+                'jam_mulai' => '19:00',
                 'jam_selesai' => '19:00',
             ])
             ->assertRedirect(route('admin.jadwal-praktik.create'))
@@ -235,14 +399,15 @@ class AdminMasterDataTest extends TestCase
         Layanan $layanan,
         ?Dokter $dokter = null,
         string $mulai = '18:00',
-        string $selesai = '20:00'
+        string $selesai = '20:00',
+        string $hariPraktik = 'senin',
     ): JadwalPraktik {
         $dokter ??= $this->createDokter();
 
         return JadwalPraktik::create([
             'id_dokter' => $dokter->id_dokter,
             'id_layanan' => $layanan->id_layanan,
-            'hari_praktik' => 'senin',
+            'hari_praktik' => $hariPraktik,
             'jam_mulai' => $mulai,
             'jam_selesai' => $selesai,
             'kuota_per_slot' => 10,
@@ -259,5 +424,33 @@ class AdminMasterDataTest extends TestCase
             'jam_selesai' => '20:00',
             'kuota_per_slot' => 3,
         ];
+    }
+
+    private function createReservasi(
+        JadwalPraktik $jadwal,
+        string $nik,
+        string $tanggal,
+        string $jamKunjungan,
+        int $nomorAntrean,
+        string $sumber = 'online',
+        string $status = 'menunggu',
+    ): Reservasi {
+        $pasien = Pasien::create([
+            'nama_lengkap' => 'Pasien Uji',
+            'nik' => $nik,
+            'no_whatsapp' => '081234567890',
+        ]);
+
+        return Reservasi::create([
+            'id_pasien' => $pasien->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $jadwal->id_layanan,
+            'tanggal_kunjungan' => $tanggal,
+            'jam_kunjungan' => $jamKunjungan,
+            'nomor_antrean' => $nomorAntrean,
+            'sumber_pendaftaran' => $sumber,
+            'status' => $status,
+            'jumlah_dilewati' => 0,
+        ]);
     }
 }
