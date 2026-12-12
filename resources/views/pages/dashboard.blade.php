@@ -52,7 +52,7 @@
                             <tr>
                                 <th class="px-4 py-3">Nomor</th>
                                 <th class="px-4 py-3">Nama Pasien</th>
-                                <th class="px-4 py-3">Jam Kunjungan</th>
+                                <th class="px-4 py-3">Jam / Slot kunjungan</th>
                                 <th class="px-4 py-3">Status</th>
                             </tr>
                         </thead>
@@ -61,7 +61,7 @@
                                 <tr class="hover:bg-primary-50">
                                     <td class="px-4 py-3 font-bold text-primary-600">{{ $reservasi->nomor_antrean }}</td>
                                     <td class="px-4 py-3 font-semibold">{{ $reservasi->pasien->nama_lengkap }}</td>
-                                    <td class="px-4 py-3">{{ \Illuminate\Support\Carbon::parse($reservasi->jam_kunjungan)->format('H.i') }} WITA</td>
+                                    <td class="px-4 py-3">{{ \App\Support\FormatJamKunjungan::format($reservasi) }}</td>
                                     <td class="px-4 py-3"><x-status-label :status="$reservasi->status" /></td>
                                 </tr>
                             @endforeach

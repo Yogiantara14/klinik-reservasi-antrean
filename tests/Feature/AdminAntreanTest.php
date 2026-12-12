@@ -91,6 +91,20 @@ class AdminAntreanTest extends TestCase
             ->assertSee('Riwayat hari ini');
     }
 
+    public function test_queue_page_formats_online_slot_ranges_and_exact_walk_in_times(): void
+    {
+        $layanan = Layanan::create(['nama_layanan' => 'Umum']);
+        $this->createReservasi($layanan, $this->createPasien('Online'), '08:30:00', 1);
+        $this->createReservasi($layanan, $this->createPasien('WalkIn'), '08:40:00', 2, 'menunggu', 0, 'walk_in');
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.antrean.index'))
+            ->assertOk()
+            ->assertSee('Jam / Slot kunjungan')
+            ->assertSee('08.30–09.00 WITA')
+            ->assertSee('08.40 WITA');
+    }
+
     public function test_filter_defaults_to_first_service_and_non_today_queue_is_read_only(): void
     {
         $layananPertama = Layanan::create(['nama_layanan' => 'Umum']);

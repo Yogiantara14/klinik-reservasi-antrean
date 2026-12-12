@@ -182,7 +182,7 @@ Buat sebagai komponen Blade (`resources/views/components/`).
 | **Label status** | Berbentuk pil, 12 px, 600, warna sesuai tabel Bagian 2. |
 | **Bilah kuota** | Bilah progres tipis: terisi `primary-600` di atas `primary-100`; teks "8 / 10 terpakai". Jika penuh, ganti menjadi merah dan label "Penuh". |
 | **Pilihan slot jam** | Kumpulan tombol kecil (chip) berisi jam, misalnya `07.00`, `07.30`, ..., tersusun rapat dan membungkus ke baris berikutnya. Tiap chip: tinggi 40 px, sudut 10 px, garis `line`, teks jam; di bawah/di sampingnya teks kecil "sisa 2". Terpilih: latar `primary-600`, teks putih. Penuh atau sudah lewat: abu-abu, tidak dapat diklik, teks "Penuh" atau "Lewat". Hanya satu slot dapat dipilih. |
-| **Kartu nomor antrean** | Kartu dengan angka besar (40–56 px, `primary-600`), nama layanan, tanggal, **jam kunjungan** (misalnya "Datang pukul 07.30 WITA"), dan label status. |
+| **Kartu nomor antrean** | Kartu dengan angka besar (40–56 px, `primary-600`), nama layanan, tanggal, **jam / slot kunjungan** sesuai sumber pendaftaran, dan label status. |
 | **Notifikasi singkat (toast)** | Pojok kanan atas, warna status, hilang sendiri 4 detik. Untuk hasil aksi (berhasil, gagal). |
 | **Dialog konfirmasi** | Modal tengah untuk aksi yang tidak dapat dibatalkan (Batalkan reservasi, Tunda, Hapus). Berisi judul, penjelasan singkat, tombol Batal dan Konfirmasi. |
 | **Keadaan kosong** | Ikon kecil, kalimat singkat ("Belum ada reservasi"), dan tombol aksi bila relevan. |
@@ -205,14 +205,14 @@ Semua halaman Pasien memakai kerangka situs publik (Bagian 4.3), bukan dasbor.
 
 ### Admin
 - **Dashboard:** baris 4 kartu statistik hari ini (total pendaftaran, menunggu, sedang dilayani, selesai); di bawahnya tabel ringkas antrean hari ini dan kartu pemakaian kuota per jadwal.
-- **Kelola Antrean (halaman paling penting):** pilih layanan dan tanggal. Bagian atas: kartu besar "Sedang Dipanggil" (nomor, nama pasien) dengan tombol **Panggil Berikutnya**, **Hadir**, **Tunda**, **Selesai Dilayani**. Di bawahnya tabel antrean gabungan berurut menurut urutan panggil dengan kolom jam kunjungan, nomor, nama, sumber, status, jumlah dilewati.
-- **Pendaftaran Walk-in:** langkah 1 cari NIK (jika tidak ada, tampilkan formulir identitas baru); langkah 2 pilih layanan dan jadwal hari ini; hasil menampilkan kartu nomor antrean.
+- **Kelola Antrean (halaman paling penting):** pilih layanan dan tanggal. Bagian atas: kartu besar "Sedang Dipanggil" (nomor, nama pasien) dengan tombol **Panggil Berikutnya**, **Hadir**, **Tunda**, **Selesai Dilayani**. Di bawahnya tabel antrean gabungan berurut menurut urutan panggil dengan kolom **Jam / Slot kunjungan**, nomor, nama, sumber, status, jumlah dilewati.
+- **Pendaftaran Walk-in:** langkah 1 cari NIK (jika tidak ada, tampilkan formulir identitas baru); langkah 2 pilih layanan dan jadwal hari ini; hasil menampilkan kartu nomor antrean dengan waktu pendaftaran sebenarnya.
 - **Informasi Reservasi:** bilah filter + tabel + halaman detail; kartu pemantauan kuota per jadwal dan tanggal.
 - **Data Pasien / Dokter / Layanan / Jadwal & Kuota / Akun Admin:** pola yang sama: tabel dengan pencarian, tombol "Tambah" di kanan atas, aksi Ubah dan Hapus per baris, formulir di halaman atau dialog terpisah.
 
 ### Dokter
 - **Jadwal Saya:** tabel hari, jam, layanan, kuota per slot. Hanya-baca.
-- **Daftar Pasien:** pilih tanggal dan jadwal; tabel jam kunjungan, nomor antrean, nama, sumber, status. Hanya-baca, tanpa tombol aksi.
+- **Daftar Pasien:** pilih tanggal dan jadwal; tabel **Jam / Slot kunjungan**, nomor antrean, nama, sumber, status. Hanya-baca, tanpa tombol aksi.
 
 ---
 
@@ -220,6 +220,8 @@ Semua halaman Pasien memakai kerangka situs publik (Bagian 4.3), bukan dasbor.
 
 - Tanggal: `20 Nov 2026` atau `Kamis, 20 Nov 2026`.
 - Jam: `18.00 WITA`; rentang `18.00–20.00 WITA`.
+- Jam / slot kunjungan (gunakan satu helper format di semua halaman): sumber online menampilkan rentang slot 30 menit, misalnya `11.30–12.00 WITA`; sumber walk-in menampilkan waktu pendaftaran persis hingga menit, misalnya `11.40 WITA`. Nilai walk-in tetap disimpan dengan detik (`HH:MM:SS`).
+- Label kolom waktu kunjungan: `Jam / Slot kunjungan`.
 - Nomor antrean: ditulis polos (misalnya `12`); boleh diberi awalan layanan **[ASUMSI]** bila diperlukan, tetapi nilai di basis data tetap angka.
 - Teks tombol berupa kata kerja: "Reservasi", "Batalkan", "Simpan", "Panggil Berikutnya".
 - Pesan error dan sukses kalimat lengkap dan sopan.

@@ -8,6 +8,7 @@ use App\Models\Layanan;
 use App\Models\Pasien;
 use App\Models\Reservasi;
 use App\Models\User;
+use App\Support\SlotJadwal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -111,7 +112,7 @@ class WalkInTest extends TestCase
         $this->get($urlHasil)
             ->assertOk()
             ->assertSee('Pendaftaran berhasil')
-            ->assertSee('Datang pukul');
+            ->assertSee('Jam / Slot kunjungan: 18.00 WITA');
         $this->get($urlHasil)
             ->assertOk()
             ->assertSee('Pendaftaran berhasil')
@@ -133,6 +134,7 @@ class WalkInTest extends TestCase
             'id_jadwal' => $jadwal->id_jadwal,
             'id_layanan' => $layanan->id_layanan,
             'tanggal_kunjungan' => '2026-11-20',
+            'jam_kunjungan' => '18:00:00',
             'sumber_pendaftaran' => 'walk_in',
             'status' => 'menunggu',
             'jumlah_dilewati' => 0,
@@ -141,7 +143,8 @@ class WalkInTest extends TestCase
 
     public function test_walk_in_does_not_use_quota_and_continues_online_queue_number(): void
     {
-        [$layanan, $jadwal] = $this->createSchedule('umum', '07:00:00', '10:00:00', 1);
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:40:00', 'Asia/Makassar'));
+        [$layanan, $jadwal] = $this->createSchedule('umum', '09:00:00', '11:00:00', 2);
         $pasienWalkIn = Pasien::create([
             'nama_lengkap' => 'Pasien Walk-in',
             'nik' => '1111111111111111',
@@ -158,7 +161,7 @@ class WalkInTest extends TestCase
             'id_jadwal' => $jadwal->id_jadwal,
             'id_layanan' => $layanan->id_layanan,
             'tanggal_kunjungan' => '2026-11-20',
-            'jam_kunjungan' => '07:00:00',
+            'jam_kunjungan' => '09:30:00',
             'nomor_antrean' => 1,
             'sumber_pendaftaran' => 'online',
             'status' => 'menunggu',
@@ -175,9 +178,12 @@ class WalkInTest extends TestCase
 
         $this->assertDatabaseHas('reservasi', [
             'id_pasien' => $pasienWalkIn->id_pasien,
+            'jam_kunjungan' => '09:40:00',
             'nomor_antrean' => 2,
             'sumber_pendaftaran' => 'walk_in',
         ]);
+        $this->assertSame(1, app(SlotJadwal::class)->kuotaTersisa($jadwal, '2026-11-20', '09:30:00'));
+        $this->assertSame(2, app(SlotJadwal::class)->kuotaTersisa($jadwal, '2026-11-20', '10:00:00'));
     }
 
     public function test_wrong_day_and_finished_schedule_are_rejected(): void
@@ -254,11 +260,11 @@ class WalkInTest extends TestCase
             ->assertSessionHasErrors('id_jadwal');
     }
 
-    public function test_walk_in_uses_first_slot_before_start_and_containing_slot_during_schedule(): void
+    public function test_walk_in_uses_schedule_start_before_start_and_actual_time_during_schedule(): void
     {
-        [$layanan, $jadwal] = $this->createSchedule();
+        [$layanan, $jadwal] = $this->createSchedule('Umum', '07:00:00', '13:00:00');
 
-        Carbon::setTestNow(Carbon::parse('2026-11-20 17:30:00', 'Asia/Makassar'));
+        Carbon::setTestNow(Carbon::parse('2026-11-20 06:30:00', 'Asia/Makassar'));
         $pasienPertama = Pasien::create([
             'nama_lengkap' => 'Pasien Pertama',
             'nik' => '5555555555555555',
@@ -271,10 +277,10 @@ class WalkInTest extends TestCase
             ]);
         $this->assertDatabaseHas('reservasi', [
             'id_pasien' => $pasienPertama->id_pasien,
-            'jam_kunjungan' => '18:00:00',
+            'jam_kunjungan' => '07:00:00',
         ]);
 
-        Carbon::setTestNow(Carbon::parse('2026-11-20 18:45:00', 'Asia/Makassar'));
+        Carbon::setTestNow(Carbon::parse('2026-11-20 11:40:37', 'Asia/Makassar'));
         $pasienKedua = Pasien::create([
             'nama_lengkap' => 'Pasien Kedua',
             'nik' => '6666666666666666',
@@ -287,8 +293,68 @@ class WalkInTest extends TestCase
             ]);
         $this->assertDatabaseHas('reservasi', [
             'id_pasien' => $pasienKedua->id_pasien,
-            'jam_kunjungan' => '18:30:00',
+            'jam_kunjungan' => '11:40:37',
         ]);
+        $reservasiWalkIn = Reservasi::query()->where('id_pasien', $pasienKedua->id_pasien)->firstOrFail();
+
+        $this->get(route('admin.walk-in.index', [
+            'nik' => $pasienKedua->nik,
+            'reservasi' => $reservasiWalkIn->id_reservasi,
+        ]))
+            ->assertOk()
+            ->assertSee('Jam / Slot kunjungan: 11.40 WITA');
+    }
+
+    public function test_online_reservation_at_eleven_thirty_precedes_walk_in_at_eleven_forty(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-11-20 11:40:00', 'Asia/Makassar'));
+        [$layanan, $jadwal] = $this->createSchedule('Umum', '07:00:00', '13:00:00');
+        $pasienOnline = Pasien::create([
+            'nama_lengkap' => 'Pasien Online',
+            'nik' => '7777777777777777',
+            'no_whatsapp' => '0877777777',
+        ]);
+        $pasienWalkIn = Pasien::create([
+            'nama_lengkap' => 'Pasien Walk-in',
+            'nik' => '8888888888888888',
+            'no_whatsapp' => '0888888888',
+        ]);
+        Reservasi::create([
+            'id_pasien' => $pasienOnline->id_pasien,
+            'id_jadwal' => $jadwal->id_jadwal,
+            'id_layanan' => $layanan->id_layanan,
+            'tanggal_kunjungan' => '2026-11-20',
+            'jam_kunjungan' => '11:30:00',
+            'nomor_antrean' => 1,
+            'sumber_pendaftaran' => 'online',
+            'status' => 'menunggu',
+            'jumlah_dilewati' => 0,
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->post(route('admin.walk-in.store'), [
+                'nik' => $pasienWalkIn->nik,
+                'id_jadwal' => $jadwal->id_jadwal,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(
+            ['online', 'walk_in'],
+            Reservasi::query()
+                ->where('id_jadwal', $jadwal->id_jadwal)
+                ->urutanPanggil()
+                ->pluck('sumber_pendaftaran')
+                ->all(),
+        );
+        $this->assertSame(
+            [690, 700],
+            Reservasi::query()
+                ->where('id_jadwal', $jadwal->id_jadwal)
+                ->urutanPanggil()
+                ->get()
+                ->map(fn (Reservasi $reservasi): int => $reservasi->urutan_efektif)
+                ->all(),
+        );
     }
 
     public function test_walk_in_accepts_schedule_extended_to_one_p_m_at_eleven(): void

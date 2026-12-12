@@ -97,6 +97,8 @@ class InformasiReservasiDokterTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.informasi-reservasi.index', $filters + ['cari' => 'Budi']))
             ->assertOk()
+            ->assertSee('Jam / Slot kunjungan')
+            ->assertSee('07.00–07.30 WITA')
             ->assertViewHas('reservasi', fn ($hasil): bool => $hasil->total() === 1 && $hasil->first()->is($target));
 
         $this->get(route('admin.informasi-reservasi.index', $filters + ['cari' => '1234567890123456']))
@@ -151,7 +153,7 @@ class InformasiReservasiDokterTest extends TestCase
             'jam_selesai' => '10:00:00',
         ]);
         $reservasi = $this->createReservasi($jadwal, $this->createPasien('Pasien Detail', '9876543210123456'), [
-            'jam_kunjungan' => '08:30:00',
+            'jam_kunjungan' => '08:40:00',
             'nomor_antrean' => 7,
             'sumber_pendaftaran' => 'walk_in',
             'jumlah_dilewati' => 2,
@@ -166,7 +168,8 @@ class InformasiReservasiDokterTest extends TestCase
             ->assertSee('Dokter Detail')
             ->assertSee('Jumat')
             ->assertSee('08.00–10.00 WITA')
-            ->assertSee('08.30 WITA')
+            ->assertSee('08.40 WITA')
+            ->assertSee('Jam / Slot kunjungan')
             ->assertSee('Walk-in')
             ->assertSee('Menunggu')
             ->assertSee('2')

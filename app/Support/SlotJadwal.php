@@ -73,34 +73,22 @@ class SlotJadwal
         return $jam !== null && in_array($jam, $this->daftar($jadwal), true);
     }
 
-    public function jamWalkIn(JadwalPraktik $jadwal): ?string
+    public function jamWalkIn(JadwalPraktik $jadwal, Carbon $waktuPendaftaran): ?string
     {
         $timezone = 'Asia/Makassar';
-        $sekarang = now()->setTimezone($timezone);
-        $mulaiMenit = $this->menitDalamHari($jadwal->jam_mulai);
-        $selesaiMenit = $this->menitDalamHari($jadwal->jam_selesai);
-        $sekarangMenit = ($sekarang->hour * 60) + $sekarang->minute;
+        $sekarang = $waktuPendaftaran->copy()->setTimezone($timezone)->format('H:i:s');
+        $jamMulai = Carbon::parse($jadwal->jam_mulai, $timezone)->format('H:i:s');
+        $jamSelesai = Carbon::parse($jadwal->jam_selesai, $timezone)->format('H:i:s');
 
-        if ($sekarangMenit >= $selesaiMenit) {
+        if ($sekarang >= $jamSelesai) {
             return null;
         }
 
-        if ($sekarangMenit < $mulaiMenit) {
-            return $this->daftar($jadwal)[0] ?? null;
+        if ($sekarang < $jamMulai) {
+            return $jamMulai;
         }
 
-        $durasiSlot = config('antrean.durasi_slot_menit');
-        $slotMemuatWaktu = null;
-
-        foreach ($this->daftar($jadwal) as $slot) {
-            $slotMenit = $this->menitDalamHari($slot);
-            if ($slotMenit <= $sekarangMenit && $sekarangMenit < $slotMenit + $durasiSlot) {
-                $slotMemuatWaktu = $slot;
-                break;
-            }
-        }
-
-        return $slotMemuatWaktu;
+        return $sekarang;
     }
 
     public function sudahLewat(string $tanggal, string $jam): bool

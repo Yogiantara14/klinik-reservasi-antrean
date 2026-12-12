@@ -73,7 +73,7 @@
                 <x-slot:head>
                     <tr>
                         <th scope="col" class="px-4 py-3">Tanggal kunjungan</th>
-                        <th scope="col" class="px-4 py-3">Jam kunjungan</th>
+                        <th scope="col" class="px-4 py-3">Jam / Slot kunjungan</th>
                         <th scope="col" class="px-4 py-3">Nomor antrean</th>
                         <th scope="col" class="px-4 py-3">Nama pasien</th>
                         <th scope="col" class="px-4 py-3">Layanan</th>
@@ -87,7 +87,7 @@
                 @foreach ($reservasi as $item)
                     <tr class="hover:bg-primary-50">
                         <td class="whitespace-nowrap px-4 py-3">{{ $item->tanggal_kunjungan->format('d M Y') }}</td>
-                        <td class="whitespace-nowrap px-4 py-3">{{ \Illuminate\Support\Carbon::parse($item->jam_kunjungan)->format('H.i') }} WITA</td>
+                        <td class="whitespace-nowrap px-4 py-3">{{ \App\Support\FormatJamKunjungan::format($item) }}</td>
                         <td class="px-4 py-3 font-semibold">{{ $item->nomor_antrean }}</td>
                         <td class="px-4 py-3">{{ $item->pasien->nama_lengkap }}</td>
                         <td class="px-4 py-3">{{ $item->layanan->nama_layanan }}</td>

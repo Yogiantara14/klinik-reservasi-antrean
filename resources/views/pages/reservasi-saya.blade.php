@@ -30,7 +30,7 @@
                 </div>
                 <div class="text-sm text-slate-600">
                     <p>{{ $tanggalTampil }}</p>
-                    <p class="mt-1">Datang pukul {{ \Illuminate\Support\Carbon::parse($reservasi->jam_kunjungan)->format('H.i') }} WITA</p>
+                    <p class="mt-1">Jam / Slot kunjungan: {{ \App\Support\FormatJamKunjungan::format($reservasi) }}</p>
                 </div>
             </div>
 

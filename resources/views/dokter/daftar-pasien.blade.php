@@ -52,7 +52,7 @@
                 <table class="w-full min-w-[640px] text-left text-sm">
                     <thead class="bg-primary-100 text-xs font-semibold text-slate-600">
                         <tr>
-                            <th scope="col" class="px-5 py-3">Jam kunjungan</th>
+                            <th scope="col" class="px-5 py-3">Jam / Slot kunjungan</th>
                             <th scope="col" class="px-5 py-3">Nomor antrean</th>
                             <th scope="col" class="px-5 py-3">Nama pasien</th>
                             <th scope="col" class="px-5 py-3">Sumber</th>
@@ -62,7 +62,7 @@
                     <tbody class="divide-y divide-line">
                         @foreach ($reservasi as $item)
                             <tr class="hover:bg-primary-50">
-                                <td class="whitespace-nowrap px-5 py-4">{{ \Illuminate\Support\Carbon::parse($item->jam_kunjungan)->format('H.i') }} WITA</td>
+                                <td class="whitespace-nowrap px-5 py-4">{{ \App\Support\FormatJamKunjungan::format($item) }}</td>
                                 <td class="px-5 py-4 font-semibold">{{ $item->nomor_antrean }}</td>
                                 <td class="px-5 py-4">{{ $item->pasien->nama_lengkap }}</td>
                                 <td class="px-5 py-4">

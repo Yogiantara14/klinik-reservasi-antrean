@@ -187,7 +187,7 @@ Tabel `reservasi` digunakan untuk menyimpan seluruh data pendaftaran Pasien, bai
 | `id_jadwal` | INT | - | FK | Tidak | - | Menghubungkan pendaftaran dengan Jadwal Praktik yang dipilih. |
 | `id_layanan` | INT | - | FK | Tidak | - | Menghubungkan pendaftaran dengan Layanan untuk pengelompokan Nomor Antrean. |
 | `tanggal_kunjungan` | DATE | - | - | Tidak | - | Tanggal pelaksanaan kunjungan Pasien. |
-| `jam_kunjungan` | TIME | - | - | Tidak | - | Jam mulai slot kunjungan yang dipilih Pasien (reservasi online) atau slot saat pendaftaran (walk-in). |
+| `jam_kunjungan` | TIME | - | - | Tidak | - | Awal slot yang dipilih untuk reservasi online atau waktu pendaftaran sebenarnya dalam timezone Asia/Makassar untuk walk-in. |
 | `nomor_antrean` | INT | - | - | Tidak | - | Nomor antrean yang diterima Pasien berdasarkan Layanan dan tanggal kunjungan. |
 | `sumber_pendaftaran` | ENUM | - | - | Tidak | - | Menunjukkan sumber pendaftaran, yaitu online atau walk_in. |
 | `status` | ENUM | - | - | Tidak | `menunggu` | Menunjukkan kondisi pendaftaran Pasien. |

@@ -23,7 +23,7 @@
                             <th scope="col" class="px-4 py-3">Tanggal</th>
                             <th scope="col" class="px-4 py-3">Layanan</th>
                             <th scope="col" class="px-4 py-3">Dokter</th>
-                            <th scope="col" class="px-4 py-3">Jam kunjungan</th>
+                            <th scope="col" class="px-4 py-3">Jam / Slot kunjungan</th>
                             <th scope="col" class="px-4 py-3">Nomor antrean</th>
                             <th scope="col" class="px-4 py-3">Status</th>
                             <th scope="col" class="px-4 py-3">Aksi</th>
@@ -36,7 +36,7 @@
                                 <td class="whitespace-nowrap px-4 py-3">{{ \Illuminate\Support\Carbon::parse($item->tanggal_kunjungan)->locale('id')->translatedFormat('d M Y') }}</td>
                                 <td class="px-4 py-3">{{ $item->layanan->nama_layanan }}</td>
                                 <td class="px-4 py-3">{{ $item->jadwalPraktik->dokter->nama_dokter }}</td>
-                                <td class="whitespace-nowrap px-4 py-3">Datang pukul {{ \Illuminate\Support\Carbon::parse($item->jam_kunjungan)->format('H.i') }} WITA</td>
+                                <td class="whitespace-nowrap px-4 py-3">{{ \App\Support\FormatJamKunjungan::format($item) }}</td>
                                 <td class="px-4 py-3 font-semibold">{{ $item->nomor_antrean }}</td>
                                 <td class="px-4 py-3"><x-status-label :status="$item->status" /></td>
                                 <td class="px-4 py-3">

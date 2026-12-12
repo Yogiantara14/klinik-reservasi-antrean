@@ -94,7 +94,7 @@ class ReservasiPasienTest extends TestCase
             ->assertOk()
             ->assertSee('Nomor antrean')
             ->assertSee('>1</p>', false)
-            ->assertSee('Datang pukul 07.00 WITA');
+            ->assertSee('Jam / Slot kunjungan: 07.00–07.30 WITA');
     }
 
     public function test_slot_quota_is_per_slot_and_returns_after_cancellation(): void

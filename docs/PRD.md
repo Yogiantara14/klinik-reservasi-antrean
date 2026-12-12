@@ -110,8 +110,8 @@ Registrasi dan login; kelola data master (pasien, dokter + akun, layanan, jadwal
 
 ### Slot jam kunjungan
 - **BR-28** Setiap jadwal praktik dibagi menjadi **slot jam** berdurasi **30 menit** (`durasi_slot_menit` di konfigurasi aplikasi, **[ASUMSI]** tetap untuk semua jadwal). Slot dihitung dari `jam_mulai` sampai `jam_selesai` dan tidak disimpan di basis data. Slot terakhir harus selesai paling lambat pada `jam_selesai`. Contoh: jadwal 07.00–10.00 menghasilkan slot 07.00, 07.30, 08.00, 08.30, 09.00, 09.30; jadwal 16.00–21.00 menghasilkan 10 slot (16.00 sampai 20.30); jadwal 18.00–20.00 menghasilkan 4 slot.
-- **BR-29** Pasien yang reservasi online **memilih slot jam** sehingga tahu jam datangnya. Jam slot disimpan pada `reservasi.jam_kunjungan`. Pasien hanya boleh memiliki satu reservasi pada satu jadwal dan tanggal (tidak boleh memilih dua slot sekaligus).
-- **BR-30** **[ASUMSI]** Pasien walk-in diberi `jam_kunjungan` berupa slot yang memuat waktu pendaftaran. Bila pendaftaran dilakukan sebelum `jam_mulai`, dipakai slot pertama. Pendaftaran walk-in setelah `jam_selesai` ditolak.
+- **BR-29** Pasien yang reservasi online **memilih slot 30 menit** sehingga tahu jam datangnya. Awal slot disimpan pada `reservasi.jam_kunjungan`. Pasien hanya boleh memiliki satu reservasi pada satu jadwal dan tanggal (tidak boleh memilih dua slot sekaligus). Pendaftaran walk-in tidak memakai aturan slot online.
+- **BR-30** Pendaftaran walk-in menyimpan waktu pendaftaran sebenarnya dalam timezone `Asia/Makassar` pada `jam_kunjungan` dengan format `HH:MM:SS`. Bila mendaftar sebelum `jam_mulai`, waktu yang disimpan adalah `jam_mulai`; bila waktu sekarang sama dengan atau sesudah `jam_selesai`, pendaftaran ditolak. Walk-in tidak menggunakan atau menghabiskan kuota slot.
 
 ### Kuota dan pendaftaran ganda
 - **BR-05** Kuota hanya berlaku untuk **reservasi online**. Walk-in **tidak dibatasi kuota** dan tidak dihitung sebagai kuota terpakai.
@@ -150,7 +150,7 @@ Transisi lain tidak diizinkan.
 - **BR-17** **[ASUMSI]** Penundaan bersifat otomatis dan tidak dipilih Admin: setiap penundaan menggeser giliran pasien sebanyak **satu slot** (`durasi_slot_menit`). Ini pendekatan dari ketentuan klinik "2–3 antrean berikutnya", karena satu slot kira-kira memuat 2–3 pasien.
 - **BR-18** **[ASUMSI]** Urutan panggil mengikuti **jam kunjungan** dan dihitung, bukan disimpan (tidak ada kolom urutan panggil di ERD):
   `urutan_efektif = menit(jam_kunjungan) + jumlah_dilewati × durasi_slot_menit`; bila sama, didahulukan `jumlah_dilewati` yang lebih kecil, lalu `nomor_antrean` yang lebih kecil.
-  Antrean aktif = status `menunggu` atau `dilewati` pada layanan dan tanggal yang sama (online dan walk-in), diurutkan menurut aturan itu. Contoh: pasien slot 07.00 dilewati sekali memiliki urutan efektif 07.30, sehingga dipanggil setelah semua pasien slot 07.30 yang belum pernah dilewati. Nomor antrean tetap dan tidak berubah (BR-11).
+  Antrean aktif = status `menunggu` atau `dilewati` pada layanan dan tanggal yang sama (online dan walk-in), diurutkan menurut aturan itu. Waktu walk-in boleh bukan awal slot dan tetap dihitung memakai menit serta detik yang disimpan (detik tidak mengubah rumus berbasis menit). Contoh: pasien online pukul 11.30 berada sebelum walk-in pukul 11.40; pasien slot 07.00 yang dilewati sekali memiliki urutan efektif 07.30, sehingga dipanggil setelah semua pasien slot 07.30 yang belum pernah dilewati. Nomor antrean tetap dan tidak berubah (BR-11).
 
 ### Pelayanan
 - **BR-19** **[ASUMSI]** Pada satu layanan dan tanggal, hanya satu pasien berstatus `sedang_dilayani` pada satu waktu.
@@ -195,7 +195,7 @@ Catatan penerapan:
 - Indeks unik `(id_layanan, tanggal_kunjungan, nomor_antrean)` untuk menjamin nomor antrean tidak ganda (BR-10).
 - Indeks pencarian antrean: `(id_layanan, tanggal_kunjungan, status)` dan `(id_jadwal, tanggal_kunjungan)`.
 - Pendaftaran ganda (BR-08) diperiksa di aplikasi (pasien + jadwal + tanggal, status bukan `dibatalkan`).
-- `jam_kunjungan` harus merupakan slot yang valid dari jadwal yang dipilih (BR-28). Kuota dihitung per `(id_jadwal, tanggal_kunjungan, jam_kunjungan)`; tambahkan indeks untuk itu.
+- `jam_kunjungan` untuk sumber `online` harus merupakan awal slot yang valid dari jadwal (BR-28); sumber `walk_in` menyimpan waktu pendaftaran sebenarnya dalam rentang jadwal (BR-30). Kuota hanya mencocokkan pendaftaran `online` per `(id_jadwal, tanggal_kunjungan, jam_kunjungan)`; walk-in tidak ikut dihitung.
 - Durasi slot disimpan di `config/antrean.php` (`durasi_slot_menit` = 30), bukan di basis data.
 - Kunci utama bertipe INT, jadi kunci asing memakai `unsignedInteger`, bukan `foreignId` (BIGINT).
 - Tidak ada kolom `created_at`/`updated_at`: nonaktifkan `$timestamps` pada semua model agar sesuai kamus data.
@@ -365,13 +365,14 @@ KP umum P5: semua perubahan status mengikuti tabel transisi pada Bagian 5; trans
 
 1. Kuota per slot 2: dua reservasi online pada slot 07.00 berhasil, ketiga pada slot yang sama ditolak, tetapi pada slot 07.30 berhasil. Satu dibatalkan, reservasi baru pada slot 07.00 berhasil.
 2. Pasien yang sama memesan jadwal dan tanggal yang sama dua kali: kedua ditolak.
-3. Kuota penuh, lalu Admin mendaftarkan walk-in: tetap berhasil dan nomor antrean berlanjut.
-4. Nomor antrean Dokter Umum sesi 16.00 melanjutkan sesi 07.00 pada tanggal yang sama.
-5. Pasien dipanggil tidak hadir dua kali berturut-turut: status tetap `dilewati`, `jumlah_dilewati` = 2, tidak batal otomatis, nomor antrean tidak berubah.
-6. "Panggil Berikutnya" menandai pasien sebelumnya `selesai`.
-7. Pasien mencoba membatalkan reservasi berstatus `sedang_dilayani` atau milik orang lain: ditolak.
-8. Dokter mencoba membuka data dokter lain atau mengubah data: ditolak.
-9. Dua permintaan reservasi serentak pada kuota terakhir: hanya satu berhasil.
+3. Kuota penuh, lalu Admin mendaftarkan walk-in: tetap berhasil, menyimpan waktu pendaftaran tepat (atau `jam_mulai` bila datang lebih awal), tidak mengubah kuota online, dan nomor antrean berlanjut.
+4. Online pukul 11.30 mendahului walk-in pukul 11.40 pada antrean gabungan; urutan memakai menit `jam_kunjungan` dan rumus BR-18.
+5. Nomor antrean Dokter Umum sesi 16.00 melanjutkan sesi 07.00 pada tanggal yang sama.
+6. Pasien dipanggil tidak hadir dua kali berturut-turut: status tetap `dilewati`, `jumlah_dilewati` = 2, tidak batal otomatis, nomor antrean tidak berubah.
+7. "Panggil Berikutnya" menandai pasien sebelumnya `selesai`.
+8. Pasien mencoba membatalkan reservasi berstatus `sedang_dilayani` atau milik orang lain: ditolak.
+9. Dokter mencoba membuka data dokter lain atau mengubah data: ditolak.
+10. Dua permintaan reservasi serentak pada kuota terakhir: hanya satu berhasil.
 
 ---
 
@@ -382,7 +383,6 @@ KP umum P5: semua perubahan status mengikuti tabel transisi pada Bagian 5; trans
 | BR-17 | Satu penundaan menggeser giliran satu slot (pendekatan dari "2–3 antrean") | Ubah rumus urutan |
 | BR-18 | Urutan panggil mengikuti jam kunjungan, dihitung dari `menit(jam_kunjungan) + jumlah_dilewati × durasi_slot`, tanpa kolom `urutan_panggil` | Bila ingin urutan yang tepat "2–3 antrean", tambahkan kolom `urutan_panggil` di ERD dan kamus data |
 | BR-28 | Durasi slot tetap 30 menit untuk semua jadwal (konfigurasi aplikasi) | Bila Admin ingin mengatur per jadwal, tambahkan kolom `durasi_slot_menit` di `jadwal_praktik` |
-| BR-30 | Walk-in mendapat slot yang memuat waktu pendaftaran | Ubah aturan penentuan jam walk-in |
 | BR-19 | Satu pasien `sedang_dilayani` per layanan dan tanggal | Ubah logika panggil |
 | BR-23 | Akun baru ditautkan ke pasien walk-in dengan NIK sama | Ubah alur registrasi |
 | BR-25 | Reservasi hari ini sampai 14 hari ke depan | Ubah validasi tanggal |

@@ -10,7 +10,7 @@
                 <p class="font-semibold text-navy-900">{{ $reservasiWalkIn->layanan->nama_layanan }}</p>
                 <p class="mt-1 text-sm text-slate-600">{{ $reservasiWalkIn->jadwalPraktik->dokter->nama_dokter }}</p>
                 <p class="mt-2 text-sm text-navy-900">{{ \Illuminate\Support\Carbon::parse($reservasiWalkIn->tanggal_kunjungan)->locale('id')->translatedFormat('l, d M Y') }}</p>
-                <p class="mt-1 text-sm text-navy-900">Datang pukul {{ str_replace(':', '.', substr($reservasiWalkIn->jam_kunjungan, 0, 5)) }} WITA</p>
+                <p class="mt-1 text-sm text-navy-900">Jam / Slot kunjungan: {{ \App\Support\FormatJamKunjungan::format($reservasiWalkIn) }}</p>
                 <span class="mt-3 inline-flex rounded-full bg-yellow-100 px-3 py-1 text-xs font-semibold text-amber-700">Menunggu</span>
             </div>
         </x-card>

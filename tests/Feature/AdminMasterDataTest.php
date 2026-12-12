@@ -183,11 +183,36 @@ class AdminMasterDataTest extends TestCase
                 'jam_selesai' => '12:00',
             ])
             ->assertOk()
-            ->assertSee('Perubahan jadwal ditolak: reservasi aktif pada 19 Desember 2026 pukul 12.00 berada di luar slot baru.');
+            ->assertSee('Perubahan jadwal ditolak: reservasi aktif pada 19 Desember 2026 pukul 12.00 berada di luar jadwal baru.');
 
         $this->assertDatabaseHas('jadwal_praktik', [
             'id_jadwal' => $jadwal->id_jadwal,
             'jam_selesai' => '13:00',
+        ]);
+    }
+
+    public function test_schedule_change_allows_non_slot_walk_in_time_inside_new_schedule_range(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-12 08:00:00', 'Asia/Makassar'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $layanan = $this->createLayanan();
+        $dokter = $this->createDokter();
+        $jadwal = $this->createJadwal($layanan, $dokter, '07:00', '13:00', 'sabtu');
+        $this->createReservasi($jadwal, '1234567890123456', '2026-12-19', '12:15:00', 1, 'walk_in');
+
+        $this->actingAs($admin)
+            ->put(route('admin.jadwal-praktik.update', $jadwal), [
+                ...$this->scheduleData($dokter, $layanan),
+                'hari_praktik' => 'sabtu',
+                'jam_mulai' => '07:00',
+                'jam_selesai' => '12:30',
+            ])
+            ->assertRedirect(route('admin.jadwal-praktik.index'))
+            ->assertSessionHas('success', 'Jadwal praktik berhasil diperbarui.');
+
+        $this->assertDatabaseHas('jadwal_praktik', [
+            'id_jadwal' => $jadwal->id_jadwal,
+            'jam_selesai' => '12:30',
         ]);
     }
 

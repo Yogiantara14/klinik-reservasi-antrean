@@ -34,7 +34,7 @@ class CreateWalkIn
 
         for ($attempt = 0; $attempt < 2; $attempt++) {
             try {
-                return DB::transaction(function () use ($pasien, $idJadwal, $hariIni, $hariPraktik): Reservasi {
+                return DB::transaction(function () use ($pasien, $idJadwal, $hariIni, $hariPraktik, $sekarang): Reservasi {
                     $jadwal = JadwalPraktik::query()
                         ->whereKey($idJadwal)
                         ->lockForUpdate()
@@ -46,7 +46,7 @@ class CreateWalkIn
                         ]);
                     }
 
-                    $jamWalkIn = $this->slotJadwal->jamWalkIn($jadwal);
+                    $jamWalkIn = $this->slotJadwal->jamWalkIn($jadwal, $sekarang);
                     if ($jamWalkIn === null) {
                         throw ValidationException::withMessages([
                             'id_jadwal' => 'Pendaftaran ditolak karena waktu praktik jadwal ini sudah selesai.',

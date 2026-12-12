@@ -95,13 +95,21 @@ class SaveJadwalPraktikRequest extends FormRequest
             ->whereDate('tanggal_kunjungan', '>=', $hariIni)
             ->orderBy('tanggal_kunjungan')
             ->orderBy('jam_kunjungan')
-            ->get(['tanggal_kunjungan', 'jam_kunjungan']);
+            ->get(['tanggal_kunjungan', 'jam_kunjungan', 'sumber_pendaftaran']);
         $errors = [];
 
         foreach ($reservasiAktif as $reservasi) {
-            $jamKunjungan = $slotJadwal->normalisasiJam($reservasi->jam_kunjungan);
+            $jamAsli = Carbon::parse($reservasi->jam_kunjungan)->format('H:i:s');
+            $jamKunjungan = $reservasi->sumber_pendaftaran === 'online'
+                ? $slotJadwal->normalisasiJam($reservasi->jam_kunjungan)
+                : $jamAsli;
+            $jamMulaiBaru = Carbon::parse($data['jam_mulai'])->format('H:i:s');
+            $jamSelesaiBaru = Carbon::parse($data['jam_selesai'])->format('H:i:s');
+            $dalamJadwalBaru = $reservasi->sumber_pendaftaran === 'online'
+                ? $jamKunjungan !== null && in_array($jamKunjungan, $slotBaru, true)
+                : $jamKunjungan >= $jamMulaiBaru && $jamKunjungan < $jamSelesaiBaru;
 
-            if ($jamKunjungan !== null && in_array($jamKunjungan, $slotBaru, true)) {
+            if ($dalamJadwalBaru) {
                 continue;
             }
 
@@ -109,15 +117,12 @@ class SaveJadwalPraktikRequest extends FormRequest
                 $reservasi->getRawOriginal('tanggal_kunjungan'),
                 'Asia/Makassar',
             )->locale('id')->translatedFormat('d F Y');
-            $jamLabel = $jamKunjungan === null
-                ? $reservasi->jam_kunjungan
-                : $slotJadwal->labelJam($jamKunjungan);
-            $field = $jamKunjungan !== null
-                && $jamKunjungan < $slotJadwal->normalisasiJam($data['jam_mulai'])
-                    ? 'jam_mulai'
-                    : 'jam_selesai';
+            $jamLabel = $reservasi->sumber_pendaftaran === 'online' && $jamKunjungan !== null
+                ? $slotJadwal->labelJam($jamKunjungan)
+                : Carbon::parse($reservasi->jam_kunjungan)->format('H.i');
+            $field = $jamAsli < $jamMulaiBaru ? 'jam_mulai' : 'jam_selesai';
 
-            $errors[$field][] = "Perubahan jadwal ditolak: reservasi aktif pada {$tanggalLabel} pukul {$jamLabel} berada di luar slot baru.";
+            $errors[$field][] = "Perubahan jadwal ditolak: reservasi aktif pada {$tanggalLabel} pukul {$jamLabel} berada di luar jadwal baru.";
 
             break;
         }

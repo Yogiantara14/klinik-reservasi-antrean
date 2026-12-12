@@ -36,7 +36,7 @@
                 @if ($sedangDilayani)
                     <p class="mt-4 text-5xl font-extrabold text-primary-600">{{ $sedangDilayani->nomor_antrean }}</p>
                     <p class="mt-2 text-lg font-semibold text-navy-900">{{ $sedangDilayani->pasien->nama_lengkap }}</p>
-                    <p class="mt-1 text-sm text-slate-600">Jam kunjungan {{ \Illuminate\Support\Carbon::parse($sedangDilayani->jam_kunjungan)->format('H.i') }} WITA</p>
+                    <p class="mt-1 text-sm text-slate-600">Jam / Slot kunjungan {{ \App\Support\FormatJamKunjungan::format($sedangDilayani) }}</p>
                     @if ($tanggalHariIni)
                         <form method="POST" action="{{ route('admin.antrean.selesai-dilayani') }}" class="mt-5">
                             @csrf
@@ -56,7 +56,7 @@
                 @if ($antreanBerikutnya)
                     <p class="mt-4 text-5xl font-extrabold text-primary-600">{{ $antreanBerikutnya->nomor_antrean }}</p>
                     <p class="mt-2 text-lg font-semibold text-navy-900">{{ $antreanBerikutnya->pasien->nama_lengkap }}</p>
-                    <p class="mt-1 text-sm text-slate-600">Jam kunjungan {{ \Illuminate\Support\Carbon::parse($antreanBerikutnya->jam_kunjungan)->format('H.i') }} WITA</p>
+                    <p class="mt-1 text-sm text-slate-600">Jam / Slot kunjungan {{ \App\Support\FormatJamKunjungan::format($antreanBerikutnya) }}</p>
                 @else
                     <p class="mt-5 text-sm text-slate-600">Tidak ada antrean berikutnya.</p>
                 @endif
@@ -121,7 +121,7 @@
                     <table class="w-full min-w-[760px] text-left text-sm">
                         <thead class="bg-primary-100 text-xs font-semibold text-slate-600">
                             <tr>
-                                <th scope="col" class="px-5 py-3">Jam kunjungan</th>
+                                <th scope="col" class="px-5 py-3">Jam / Slot kunjungan</th>
                                 <th scope="col" class="px-5 py-3">Nomor antrean</th>
                                 <th scope="col" class="px-5 py-3">Nama pasien</th>
                                 <th scope="col" class="px-5 py-3">Sumber</th>
@@ -132,7 +132,7 @@
                         <tbody class="divide-y divide-line">
                             @foreach ($reservasi as $item)
                                 <tr class="bg-white hover:bg-primary-50">
-                                    <td class="whitespace-nowrap px-5 py-4">{{ \Illuminate\Support\Carbon::parse($item->jam_kunjungan)->format('H.i') }} WITA</td>
+                                    <td class="whitespace-nowrap px-5 py-4">{{ \App\Support\FormatJamKunjungan::format($item) }}</td>
                                     <td class="px-5 py-4 font-semibold">{{ $item->nomor_antrean }}</td>
                                     <td class="px-5 py-4">{{ $item->pasien->nama_lengkap }}</td>
                                     <td class="px-5 py-4">
@@ -163,7 +163,7 @@
                     <table class="w-full min-w-[760px] text-left text-sm">
                         <thead class="bg-primary-100 text-xs font-semibold text-slate-600">
                             <tr>
-                                <th scope="col" class="px-5 py-3">Jam kunjungan</th>
+                                <th scope="col" class="px-5 py-3">Jam / Slot kunjungan</th>
                                 <th scope="col" class="px-5 py-3">Nomor antrean</th>
                                 <th scope="col" class="px-5 py-3">Nama pasien</th>
                                 <th scope="col" class="px-5 py-3">Sumber</th>
@@ -174,7 +174,7 @@
                         <tbody class="divide-y divide-line">
                             @foreach ($riwayat as $item)
                                 <tr class="bg-white hover:bg-primary-50">
-                                    <td class="whitespace-nowrap px-5 py-4">{{ \Illuminate\Support\Carbon::parse($item->jam_kunjungan)->format('H.i') }} WITA</td>
+                                    <td class="whitespace-nowrap px-5 py-4">{{ \App\Support\FormatJamKunjungan::format($item) }}</td>
                                     <td class="px-5 py-4 font-semibold">{{ $item->nomor_antrean }}</td>
                                     <td class="px-5 py-4">{{ $item->pasien->nama_lengkap }}</td>
                                     <td class="px-5 py-4">{{ $item->sumber_pendaftaran === 'online' ? 'Online' : 'Walk-in' }}</td>
