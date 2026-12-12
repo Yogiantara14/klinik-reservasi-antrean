@@ -91,7 +91,7 @@ class SaveJadwalPraktikRequest extends FormRequest
         $slotBaru = $slotJadwal->daftar($jadwalBaru);
         $hariIni = Carbon::now('Asia/Makassar')->toDateString();
         $reservasiAktif = $jadwal->reservasi()
-            ->where('status', '!=', 'dibatalkan')
+            ->aktif()
             ->whereDate('tanggal_kunjungan', '>=', $hariIni)
             ->orderBy('tanggal_kunjungan')
             ->orderBy('jam_kunjungan')
@@ -128,7 +128,7 @@ class SaveJadwalPraktikRequest extends FormRequest
         }
 
         $reservasiOnlinePerSlot = $jadwal->reservasi()
-            ->where('status', '!=', 'dibatalkan')
+            ->aktif()
             ->where('sumber_pendaftaran', 'online')
             ->whereDate('tanggal_kunjungan', '>=', $hariIni)
             ->select(['tanggal_kunjungan', 'jam_kunjungan'])
